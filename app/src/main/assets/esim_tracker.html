@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>eSIM 手机号到期时间管理</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Top Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="smartphone" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">eSIM 到期时间管家</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">本地安全存储 · 倒计时预警 · 一键续期与日历提醒</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnNotify" type="button" title="到期通知设置" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="btnNotifyText" class="hidden sm:inline">开启通知</span>
+        </button>
+        <button id="btnInstallPwa" type="button" title="安装到安卓手机" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span class="hidden md:inline">安装到手机</span>
+        </button>
+        <button id="btnImport" type="button" title="导入备份" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">导入</span>
+        </button>
+        <input id="fileImport" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnExport" type="button" title="导出备份" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">导出</span>
+        </button>
+        <button id="btnAdd" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>添加 eSIM</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>全部号码</span>
+          <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+        </div>
+        <div id="statTotal" class="text-2xl font-bold text-slate-900 tabular-nums">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/30 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-amber-700 text-xs font-medium mb-1">
+          <span>即将到期</span>
+          <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div id="statSoon" class="text-2xl font-bold text-amber-600 tabular-nums">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-rose-200 bg-rose-50/30 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-rose-700 text-xs font-medium mb-1">
+          <span>已过期</span>
+          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i>
+        </div>
+        <div id="statExpired" class="text-2xl font-bold text-rose-600 tabular-nums">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/30 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-emerald-700 text-xs font-medium mb-1">
+          <span>状态正常</span>
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+        </div>
+        <div id="statActive" class="text-2xl font-bold text-emerald-600 tabular-nums">0</div>
+      </div>
+    </section>
+
+    <!-- Search, Filter & Sort Toolbar -->
+    <section class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row gap-3 justify-between">
+        <!-- Search -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="搜索手机号、标签、运营商或备注..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+        </div>
+        <!-- Sort -->
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="sortSelect" class="text-xs text-slate-500 whitespace-nowrap">排序:</label>
+          <select id="sortSelect" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="expiry_asc">到期时间（最近优先）</option>
+            <option value="expiry_desc">到期时间（最晚优先）</option>
+            <option value="created_desc">最新添加</option>
+            <option value="name_asc">名称 A-Z</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+        <div id="filterTabs" class="flex flex-wrap gap-1.5">
+          <button type="button" data-filter="all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition bg-indigo-50 text-indigo-700">全部</button>
+          <button type="button" data-filter="soon" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:bg-slate-100">即将到期</button>
+          <button type="button" data-filter="expired" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:bg-slate-100">已过期</button>
+          <button type="button" data-filter="active" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:bg-slate-100">正常</button>
+        </div>
+        <button id="btnClearDemo" type="button" class="text-xs text-slate-400 hover:text-rose-600 transition hidden">
+          清空示例数据
+        </button>
+      </div>
+    </section>
+
+    <!-- eSIM Cards List -->
+    <section id="esimList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+      <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="smartphone" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-semibold text-slate-900 mb-1">暂无匹配的 eSIM 记录</h3>
+      <p class="text-sm text-slate-500 mb-4">点击右上角“添加 eSIM”开始记录你的手机号与到期时间。</p>
+      <button id="btnEmptyAdd" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>添加第一张 eSIM</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Add / Edit Modal -->
+  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-slate-200 animate-slide-up my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-bold text-slate-900">添加 eSIM 号码</h2>
+        <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="esimForm" class="p-5 space-y-4">
+        <input type="hidden" id="editId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inputLabel" class="block text-xs font-medium text-slate-700 mb-1">卡槽/用途名称 <span class="text-rose-500">*</span></label>
+            <input id="inputLabel" type="text" required placeholder="例如：香港保号主卡" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="inputRegion" class="block text-xs font-medium text-slate-700 mb-1">国家 / 地区</label>
+            <select id="inputRegion" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="🇭🇰 香港">🇭🇰 香港</option>
+              <option value="🇯🇵 日本">🇯🇵 日本</option>
+              <option value="🇺🇸 美国">🇺🇸 美国</option>
+              <option value="🇬🇧 英国">🇬🇧 英国</option>
+              <option value="🇸🇬 新加坡">🇸🇬 新加坡</option>
+              <option value="🇹🇼 台湾">🇹🇼 台湾</option>
+              <option value="🇲🇴 澳门">🇲🇴 澳门</option>
+              <option value="🇰🇷 韩国">🇰🇷 韩国</option>
+              <option value="🇹🇭 泰国">🇹🇭 泰国</option>
+              <option value="🇪🇺 欧洲">🇪🇺 欧洲</option>
+              <option value="🌍 全球/其他">🌍 全球/其他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inputPhone" class="block text-xs font-medium text-slate-700 mb-1">手机号码 <span class="text-rose-500">*</span></label>
+            <input id="inputPhone" type="text" required placeholder="例如：+852 5123 4567" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+          <div>
+            <label for="inputCarrier" class="block text-xs font-medium text-slate-700 mb-1">运营商</label>
+            <input id="inputCarrier" type="text" placeholder="例如：Club SIM / 3HK / Tello" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="inputExpiry" class="block text-xs font-medium text-slate-700">到期日期 <span class="text-rose-500">*</span></label>
+            <span class="text-[11px] text-slate-400">快捷推算（从今天或当前日期起）</span>
+          </div>
+          <input id="inputExpiry" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-add-days="7" class="quick-days px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-md transition">+7天</button>
+            <button type="button" data-add-days="30" class="quick-days px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-md transition">+30天</button>
+            <button type="button" data-add-days="90" class="quick-days px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-md transition">+90天</button>
+            <button type="button" data-add-days="180" class="quick-days px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-md transition">+180天</button>
+            <button type="button" data-add-days="365" class="quick-days px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-md transition">+365天</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inputAlertDays" class="block text-xs font-medium text-slate-700 mb-1">提前预警天数</label>
+            <select id="inputAlertDays" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="3">提前 3 天提醒</option>
+              <option value="7" selected>提前 7 天提醒</option>
+              <option value="14">提前 14 天提醒</option>
+              <option value="30">提前 30 天提醒</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputIccid" class="block text-xs font-medium text-slate-700 mb-1">ICCID / 账号 (选填)</label>
+            <input id="inputIccid" type="text" placeholder="选填，方便换机或查询" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+          </div>
+        </div>
+
+        <div>
+          <label for="inputNotes" class="block text-xs font-medium text-slate-700 mb-1">保号规则 / 备注 (选填)</label>
+          <textarea id="inputNotes" rows="2" placeholder="例如：每180天需发一条短信或充值HK$20续期..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="btnCancelModal" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">取消</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm transition">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Renew Modal -->
+  <div id="renewOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm border border-slate-200 animate-slide-up p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">快捷续期</h3>
+        <button id="btnCloseRenew" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="renewTargetInfo" class="text-xs text-slate-500"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-renew-days="30" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+30 天</button>
+        <button type="button" data-renew-days="90" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+90 天</button>
+        <button type="button" data-renew-days="180" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+180 天</button>
+        <button type="button" data-renew-days="365" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+365 天 (1年)</button>
+      </div>
+      <div class="pt-2 border-t border-slate-100 space-y-2">
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+          <input id="renewFromToday" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>从今天起重新计算（若已过期建议勾选）</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm border border-slate-200 animate-slide-up p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">确认删除记录？</h3>
+          <p id="deleteTargetName" class="text-xs text-slate-500 mt-1">删除后无法恢复。</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelDelete" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">取消</button>
+        <button id="btnConfirmDelete" type="button" class="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install & Notification Guide Modal -->
+  <div id="pwaOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 animate-slide-up p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">安装到安卓手机 (PWA)</h3>
+        </div>
+        <button id="btnClosePwa" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <p>本工具已支持 <strong>PWA 桌面应用</strong> 与 <strong>浏览器到期通知</strong>：</p>
+        <ol class="list-decimal pl-5 space-y-1.5">
+          <li>下载随附的 <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-800">esim-pwa.zip</code> 并解压上传至任意静态托管（如 GitHub Pages、Cloudflare Pages 或 Vercel）。</li>
+          <li>在安卓手机使用 <strong>Chrome / Edge</strong> 打开你的部署网址。</li>
+          <li>点击浏览器右上角菜单 <strong>「添加到主屏幕」</strong> 或 <strong>「安装应用」</strong>，即可像原生 App 一样从桌面启动。</li>
+          <li>点击顶部 <strong>「开启通知」</strong> 授权后，每次打开应用都会自动检查并推送即将到期或已过期的号码提醒。</li>
+        </ol>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+          提示：纯网页受限于安卓后台机制，关闭后无法定时唤醒推送；建议同时对重要保号卡点击卡片上的 <strong>「日历提醒」</strong> 导出 <code class="font-mono">.ics</code> 到手机系统日历。
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btnTriggerInstall" type="button" class="hidden px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">立即安装应用</button>
+        <button id="btnTestNotifyInModal" type="button" class="px-3.5 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition">测试到期通知</button>
+        <button id="btnDonePwa" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">操作成功</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'esim_expiry_records_v1';
+
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysToISO(baseISO, days) {
+      const parts = baseISO.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      dt.setDate(dt.getDate() + days);
+      return formatDateISO(dt);
+    }
+
+    function getDaysRemaining(expiryISO) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const parts = expiryISO.split('-').map(Number);
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      const diffMs = target.getTime() - today.getTime();
+      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function createDemoRecords() {
+      const todayISO = formatDateISO(new Date());
+      return [
+        {
+          id: 'demo-1',
+          label: '香港保号主卡',
+          region: '🇭🇰 香港',
+          phone: '+852 5123 4567',
+          carrier: 'Club SIM',
+          expiryDate: addDaysToISO(todayISO, 4),
+          alertDays: 7,
+          iccid: '8985200012345678901',
+          notes: '购买 HK$6 短信组合即可延长有效期 365 天',
+          isDemo: true,
+          createdAt: Date.now() - 300000
+        },
+        {
+          id: 'demo-2',
+          label: '美国银行验证副卡',
+          region: '🇺🇸 美国',
+          phone: '+1 (415) 890-2311',
+          carrier: 'Tello',
+          expiryDate: addDaysToISO(todayISO, 26),
+          alertDays: 7,
+          iccid: '',
+          notes: '月租 $5 套餐，支持 Wi-Fi Calling 接收验证码',
+          isDemo: true,
+          createdAt: Date.now() - 200000
+        },
+        {
+          id: 'demo-3',
+          label: '日本旅游流量卡',
+          region: '🇯🇵 日本',
+          phone: '+81 70-4412-9801',
+          carrier: 'IIJmio / Airalo',
+          expiryDate: addDaysToISO(todayISO, -2),
+          alertDays: 3,
+          iccid: '',
+          notes: '7天 10GB 旅游流量套餐，已结束行程',
+          isDemo: true,
+          createdAt: Date.now() - 100000
+        }
+      ];
+    }
+
+    let records = [];
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let currentSort = 'expiry_asc';
+    let renewTargetId = null;
+    let deleteTargetId = null;
+    let toastTimer = null;
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            records = parsed;
+            if (window.AndroidBridge && window.AndroidBridge.syncRecords) {
+              try { window.AndroidBridge.syncRecords(JSON.stringify(records)); } catch (e) {}
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        // fallback to demo records if localStorage is blocked
+      }
+      records = createDemoRecords();
+      saveRecords();
+    }
+
+    function saveRecords() {
+      const jsonStr = JSON.stringify(records);
+      try {
+        localStorage.setItem(STORAGE_KEY, jsonStr);
+      } catch (e) {}
+      if (window.AndroidBridge && window.AndroidBridge.syncRecords) {
+        try { window.AndroidBridge.syncRecords(jsonStr); } catch (e) {}
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2400);
+    }
+
+    function getStatus(item) {
+      const days = getDaysRemaining(item.expiryDate);
+      const alertThreshold = Number(item.alertDays || 7);
+      if (days < 0) return 'expired';
+      if (days <= alertThreshold) return 'soon';
+      return 'active';
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(`已复制${label}: ${text}`);
+        }).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已复制${label}: ${text}`);
+      } catch (e) {
+        showToast('复制失败，请手动复制');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadICS(item) {
+      const parts = item.expiryDate.split('-').map(Number);
+      const expDate = new Date(parts[0], parts[1] - 1, parts[2]);
+      const alertDays = Number(item.alertDays || 7);
+
+      const fmtICSDate = (d) => {
+        return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      };
+      const nextDay = new Date(expDate.getTime());
+      nextDay.setDate(nextDay.getDate() + 1);
+
+      const summary = `[eSIM 到期] ${item.label} (${item.phone})`;
+      const desc = `运营商: ${item.carrier || '未填写'}\\n地区: ${item.region}\\n到期日: ${item.expiryDate}\\n备注: ${item.notes || '无'}`;
+
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//eSIM Expiry Tracker//CN',
+        'BEGIN:VEVENT',
+        `UID:esim-${item.id}@tracker`,
+        `DTSTAMP:${fmtICSDate(new Date())}T090000Z`,
+        `DTSTART;VALUE=DATE:${fmtICSDate(expDate)}`,
+        `DTEND;VALUE=DATE:${fmtICSDate(nextDay)}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM',
+        `TRIGGER:-P${alertDays}D`,
+        'ACTION:DISPLAY',
+        `DESCRIPTION:您的 eSIM (${item.phone}) 将在 ${alertDays} 天后到期`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const icsFilename = `esim-${item.label.replace(/\s+/g, '_')}-${item.expiryDate}.ics`;
+      if (window.AndroidBridge && window.AndroidBridge.exportTextFile) {
+        window.AndroidBridge.exportTextFile(icsFilename, icsContent, 'text/calendar');
+        return;
+      }
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `esim-${item.label.replace(/\s+/g, '_')}-${item.expiryDate}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已生成日历提醒文件 (.ics)');
+    }
+
+    function render() {
+      let total = records.length;
+      let soon = 0;
+      let expired = 0;
+      let active = 0;
+      let hasDemo = false;
+
+      records.forEach(item => {
+        if (item.isDemo) hasDemo = true;
+        const st = getStatus(item);
+        if (st === 'soon') soon++;
+        else if (st === 'expired') expired++;
+        else active++;
+      });
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statSoon').textContent = soon;
+      document.getElementById('statExpired').textContent = expired;
+      document.getElementById('statActive').textContent = active;
+
+      const btnClearDemo = document.getElementById('btnClearDemo');
+      if (hasDemo) btnClearDemo.classList.remove('hidden');
+      else btnClearDemo.classList.add('hidden');
+
+      const q = currentSearch.trim().toLowerCase();
+      let filtered = records.filter(item => {
+        const st = getStatus(item);
+        if (currentFilter !== 'all' && st !== currentFilter) return false;
+        if (!q) return true;
+        const haystack = [item.label, item.phone, item.carrier, item.region, item.notes, item.iccid].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      filtered.sort((a, b) => {
+        if (currentSort === 'expiry_asc') return a.expiryDate.localeCompare(b.expiryDate);
+        if (currentSort === 'expiry_desc') return b.expiryDate.localeCompare(a.expiryDate);
+        if (currentSort === 'created_desc') return (b.createdAt || 0) - (a.createdAt || 0);
+        if (currentSort === 'name_asc') return (a.label || '').localeCompare(b.label || '', 'zh-CN');
+        return 0;
+      });
+
+      const listEl = document.getElementById('esimList');
+      const emptyEl = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = filtered.map(item => {
+          const days = getDaysRemaining(item.expiryDate);
+          const st = getStatus(item);
+
+          let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          let borderAccent = 'border-slate-200';
+          let countdownText = `剩余 ${days} 天`;
+          let progressColor = 'bg-emerald-500';
+          let progressWidth = Math.min(100, Math.max(10, Math.round((days / 90) * 100)));
+
+          if (st === 'expired') {
+            badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+            borderAccent = 'border-rose-200';
+            countdownText = `已过期 ${Math.abs(days)} 天`;
+            progressColor = 'bg-rose-500';
+            progressWidth = 100;
+          } else if (st === 'soon') {
+            badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+            borderAccent = 'border-amber-200';
+            countdownText = days === 0 ? '今天到期！' : `剩余 ${days} 天`;
+            progressColor = 'bg-amber-500';
+            progressWidth = Math.min(100, Math.max(8, Math.round((days / 30) * 100)));
+          }
+
+          return `
+            <article class="bg-white rounded-2xl border ${borderAccent} p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3" data-id="${escapeHTML(item.id)}">
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-bold text-slate-900 truncate">${escapeHTML(item.label)}</span>
+                      ${item.carrier ? `<span class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600 rounded-md">${escapeHTML(item.carrier)}</span>` : ''}
+                      <span class="text-xs text-slate-500">${escapeHTML(item.region)}</span>
+                    </div>
+                    <div class="mt-1.5 flex items-center gap-2">
+                      <span class="text-base sm:text-lg font-semibold text-indigo-700 tabular-nums tracking-tight">${escapeHTML(item.phone)}</span>
+                      <button type="button" data-action="copy-phone" data-id="${escapeHTML(item.id)}" title="复制号码" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 text-xs font-semibold rounded-full border shrink-0 tabular-nums ${badgeClass}">
+                    ${countdownText}
+                  </span>
+                </div>
+
+                <!-- Expiry & Progress -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs text-slate-500">
+                    <span>到期日期：<strong class="text-slate-800 tabular-nums">${escapeHTML(item.expiryDate)}</strong></span>
+                    <span>提前 ${escapeHTML(item.alertDays || 7)} 天预警</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${progressColor} rounded-full transition-all duration-300" style="width: ${progressWidth}%"></div>
+                  </div>
+                </div>
+
+                ${item.iccid ? `
+                  <div class="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
+                    <span class="text-slate-500 truncate">ICCID: <span class="font-mono text-slate-700">${escapeHTML(item.iccid)}</span></span>
+                    <button type="button" data-action="copy-iccid" data-id="${escapeHTML(item.id)}" class="text-indigo-600 hover:text-indigo-800 font-medium shrink-0 ml-2">复制</button>
+                  </div>
+                ` : ''}
+
+                ${item.notes ? `<p class="text-xs text-slate-600 bg-slate-50/70 rounded-lg px-2.5 py-2 border border-slate-100 leading-relaxed">${escapeHTML(item.notes)}</p>` : ''}
+              </div>
+
+              <!-- Card Actions -->
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="renew" data-id="${escapeHTML(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>续期</span>
+                  </button>
+                  <button type="button" data-action="ics" data-id="${escapeHTML(item.id)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                    <span>日历提醒</span>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="edit" data-id="${escapeHTML(item.id)}" title="编辑" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" title="删除" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    const modalOverlay = document.getElementById('modalOverlay');
+    const esimForm = document.getElementById('esimForm');
+
+    function openModal(item = null) {
+      document.getElementById('editId').value = item ? item.id : '';
+      document.getElementById('modalTitle').textContent = item ? '编辑 eSIM 记录' : '添加 eSIM 号码';
+      document.getElementById('inputLabel').value = item ? item.label : '';
+      document.getElementById('inputRegion').value = item ? item.region : '🇭🇰 香港';
+      document.getElementById('inputPhone').value = item ? item.phone : '';
+      document.getElementById('inputCarrier').value = item ? (item.carrier || '') : '';
+      document.getElementById('inputExpiry').value = item ? item.expiryDate : addDaysToISO(formatDateISO(new Date()), 30);
+      document.getElementById('inputAlertDays').value = item ? String(item.alertDays || 7) : '7';
+      document.getElementById('inputIccid').value = item ? (item.iccid || '') : '';
+      document.getElementById('inputNotes').value = item ? (item.notes || '') : '';
+
+      modalOverlay.classList.remove('hidden');
+      modalOverlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.add('hidden');
+      modalOverlay.classList.remove('flex');
+    }
+
+    function openRenewModal(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      renewTargetId = id;
+      const days = getDaysRemaining(item.expiryDate);
+      document.getElementById('renewTargetInfo').textContent = `${item.label} (${item.phone}) · 当前到期日：${item.expiryDate}`;
+      document.getElementById('renewFromToday').checked = days < 0;
+      const overlay = document.getElementById('renewOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeRenewModal() {
+      renewTargetId = null;
+      const overlay = document.getElementById('renewOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function openDeleteModal(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      deleteTargetId = id;
+      document.getElementById('deleteTargetName').textContent = `确定要删除“${item.label} (${item.phone})”吗？此操作无法撤销。`;
+      const overlay = document.getElementById('deleteOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+      const overlay = document.getElementById('deleteOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    document.getElementById('btnAdd').addEventListener('click', () => openModal());
+    document.getElementById('btnEmptyAdd').addEventListener('click', () => openModal());
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    document.querySelectorAll('.quick-days').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const days = Number(btn.dataset.addDays);
+        const currentVal = document.getElementById('inputExpiry').value || formatDateISO(new Date());
+        document.getElementById('inputExpiry').value = addDaysToISO(currentVal, days);
+      });
+    });
+
+    esimForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const payload = {
+        label: document.getElementById('inputLabel').value.trim(),
+        region: document.getElementById('inputRegion').value,
+        phone: document.getElementById('inputPhone').value.trim(),
+        carrier: document.getElementById('inputCarrier').value.trim(),
+        expiryDate: document.getElementById('inputExpiry').value,
+        alertDays: Number(document.getElementById('inputAlertDays').value),
+        iccid: document.getElementById('inputIccid').value.trim(),
+        notes: document.getElementById('inputNotes').value.trim(),
+        isDemo: false
+      };
+
+      if (editId) {
+        const idx = records.findIndex(r => r.id === editId);
+        if (idx !== -1) {
+          records[idx] = { ...records[idx], ...payload };
+          showToast('已更新 eSIM 记录');
+        }
+      } else {
+        records.unshift({
+          id: 'esim-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          createdAt: Date.now(),
+          ...payload
+        });
+        showToast('已添加新的 eSIM 记录');
+      }
+      saveRecords();
+      closeModal();
+      render();
+    });
+
+    document.getElementById('esimList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+
+      if (action === 'copy-phone') copyText(item.phone, '号码');
+      else if (action === 'copy-iccid') copyText(item.iccid, 'ICCID');
+      else if (action === 'edit') openModal(item);
+      else if (action === 'renew') openRenewModal(id);
+      else if (action === 'delete') openDeleteModal(id);
+      else if (action === 'ics') downloadICS(item);
+    });
+
+    document.getElementById('btnCloseRenew').addEventListener('click', closeRenewModal);
+    document.getElementById('renewOverlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('renewOverlay')) closeRenewModal();
+    });
+    document.querySelectorAll('.renew-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!renewTargetId) return;
+        const days = Number(btn.dataset.renewDays);
+        const fromToday = document.getElementById('renewFromToday').checked;
+        const idx = records.findIndex(r => r.id === renewTargetId);
+        if (idx !== -1) {
+          const baseDate = fromToday ? formatDateISO(new Date()) : records[idx].expiryDate;
+          records[idx].expiryDate = addDaysToISO(baseDate, days);
+          records[idx].isDemo = false;
+          saveRecords();
+          showToast(`已续期 ${days} 天，新到期日：${records[idx].expiryDate}`);
+          render();
+        }
+        closeRenewModal();
+      });
+    });
+
+    document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+    document.getElementById('deleteOverlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('deleteOverlay')) closeDeleteModal();
+    });
+    document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+      if (!deleteTargetId) return;
+      records = records.filter(r => r.id !== deleteTargetId);
+      saveRecords();
+      closeDeleteModal();
+      showToast('已删除记录');
+      render();
+    });
+
+    document.getElementById('filterTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-filter]');
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-tab').forEach(t => {
+        if (t.dataset.filter === currentFilter) {
+          t.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition bg-indigo-50 text-indigo-700';
+        } else {
+          t.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:bg-slate-100';
+        }
+      });
+      render();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      currentSearch = e.target.value;
+      render();
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      currentSort = e.target.value;
+      render();
+    });
+
+    document.getElementById('btnClearDemo').addEventListener('click', () => {
+      records = records.filter(r => !r.isDemo);
+      saveRecords();
+      showToast('已清空示例数据');
+      render();
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const dataStr = JSON.stringify(records, null, 2);
+      const jsonFilename = `esim-backup-${formatDateISO(new Date())}.json`;
+      if (window.AndroidBridge && window.AndroidBridge.exportTextFile) {
+        window.AndroidBridge.exportTextFile(jsonFilename, dataStr, 'application/json');
+        return;
+      }
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `esim-backup-${formatDateISO(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已导出 JSON 备份文件');
+    });
+
+    document.getElementById('btnImport').addEventListener('click', () => {
+      document.getElementById('fileImport').click();
+    });
+
+    document.getElementById('fileImport').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid format');
+          const valid = imported.filter(item => item && item.phone && item.expiryDate);
+          if (valid.length === 0) {
+            showToast('未在文件中找到有效的 eSIM 记录');
+            return;
+          }
+          const existingIds = new Set(records.map(r => r.id));
+          let added = 0;
+          valid.forEach(item => {
+            if (!item.id || existingIds.has(item.id)) {
+              item.id = 'esim-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            }
+            records.push(item);
+            added++;
+          });
+          saveRecords();
+          render();
+          showToast(`成功导入 ${added} 条 eSIM 记录`);
+        } catch (err) {
+          showToast('导入失败：JSON 格式不正确');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    const NOTIFY_DATE_KEY = 'esim_notified_date_v1';
+    let deferredPrompt = null;
+
+    function updateNotifyButton() {
+      if (window.AndroidBridge) {
+        const btn = document.getElementById('btnNotify');
+        const txt = document.getElementById('btnNotifyText');
+        if (btn && txt) {
+          txt.textContent = '测试推送';
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition';
+        }
+        return;
+      }
+      const btn = document.getElementById('btnNotify');
+      const txt = document.getElementById('btnNotifyText');
+      if (!btn || !txt) return;
+      if (!('Notification' in window)) {
+        txt.textContent = '不支持通知';
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-400 bg-slate-100 border border-slate-200 rounded-lg transition';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        txt.textContent = '通知已开启';
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition';
+      } else if (Notification.permission === 'denied') {
+        txt.textContent = '通知已禁用';
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition';
+      } else {
+        txt.textContent = '开启通知';
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition';
+      }
+    }
+
+    function sendBrowserNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready.then(reg => {
+            reg.showNotification(title, {
+              body: body,
+              tag: 'esim-expiry-alert',
+              renotify: true
+            });
+          }).catch(() => {
+            new Notification(title, { body: body, tag: 'esim-expiry-alert' });
+          });
+        } else {
+          new Notification(title, { body: body, tag: 'esim-expiry-alert' });
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function checkAndNotifyExpiring(force = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const todayISO = formatDateISO(new Date());
+      if (!force) {
+        try {
+          if (localStorage.getItem(NOTIFY_DATE_KEY) === todayISO) return;
+        } catch (e) {}
+      }
+
+      const urgent = records.filter(r => {
+        const st = getStatus(r);
+        return st === 'soon' || st === 'expired';
+      });
+
+      if (urgent.length > 0) {
+        const lines = urgent.slice(0, 3).map(r => {
+          const d = getDaysRemaining(r.expiryDate);
+          const statusTxt = d < 0 ? `已过期 ${Math.abs(d)} 天` : (d === 0 ? '今天到期' : `剩余 ${d} 天`);
+          return `${r.label} (${r.phone})：${statusTxt}`;
+        });
+        if (urgent.length > 3) {
+          lines.push(`另有 ${urgent.length - 3} 张卡需要关注`);
+        }
+        const ok = sendBrowserNotification(`eSIM 到期提醒 (${urgent.length} 张需关注)`, lines.join('\n'));
+        if (ok) {
+          try { localStorage.setItem(NOTIFY_DATE_KEY, todayISO); } catch (e) {}
+        }
+      } else if (force) {
+        sendBrowserNotification('eSIM 到期时间管家', '通知功能正常！当前所有 eSIM 状态良好，暂无即将到期号码。');
+      }
+    }
+
+    function requestNotifyPermission(forceCheck = true) {
+      if (window.AndroidBridge && window.AndroidBridge.requestNotificationPermission) {
+        window.AndroidBridge.requestNotificationPermission();
+        return;
+      }
+      if (!('Notification' in window)) {
+        showToast('当前浏览器环境不支持系统通知，请部署后在手机浏览器中使用');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        checkAndNotifyExpiring(forceCheck);
+        showToast('已发送到期检查通知');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        showToast('通知权限已被拦截，请在浏览器网站设置中手动允许');
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        updateNotifyButton();
+        if (perm === 'granted') {
+          showToast('通知权限已开启');
+          checkAndNotifyExpiring(true);
+        } else {
+          showToast('未授予通知权限');
+        }
+      }).catch(() => {
+        showToast('当前预览窗口不支持弹窗授权，请部署 PWA 后在手机浏览器中开启');
+      });
+    }
+
+    document.getElementById('btnNotify').addEventListener('click', () => requestNotifyPermission(true));
+    document.getElementById('btnTestNotifyInModal').addEventListener('click', () => requestNotifyPermission(true));
+
+    const pwaOverlay = document.getElementById('pwaOverlay');
+    document.getElementById('btnInstallPwa').addEventListener('click', () => {
+      pwaOverlay.classList.remove('hidden');
+      pwaOverlay.classList.add('flex');
+    });
+    document.getElementById('btnClosePwa').addEventListener('click', () => {
+      pwaOverlay.classList.add('hidden');
+      pwaOverlay.classList.remove('flex');
+    });
+    document.getElementById('btnDonePwa').addEventListener('click', () => {
+      pwaOverlay.classList.add('hidden');
+      pwaOverlay.classList.remove('flex');
+    });
+    pwaOverlay.addEventListener('click', (e) => {
+      if (e.target === pwaOverlay) {
+        pwaOverlay.classList.add('hidden');
+        pwaOverlay.classList.remove('flex');
+      }
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const installBtn = document.getElementById('btnTriggerInstall');
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    document.getElementById('btnTriggerInstall').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('正在安装到手机桌面...');
+      }
+      deferredPrompt = null;
+      document.getElementById('btnTriggerInstall').classList.add('hidden');
+    });
+
+    loadRecords();
+    render();
+    updateNotifyButton();
+    checkAndNotifyExpiring(false);
+  </script>
+</body>
+</html>
