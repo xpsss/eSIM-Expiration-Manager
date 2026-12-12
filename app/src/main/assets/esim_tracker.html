@@ -104,18 +104,27 @@
     </section>
 
     <!-- Keep-alive Cost Summary Bar -->
-    <section id="costSummaryBar" class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
-        <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <i data-lucide="wallet" class="w-4 h-4"></i>
-        </span>
-        <div>
-          <span class="font-medium text-slate-800">预估保号成本：</span>
-          <span id="costRmbAnnual" class="font-bold text-indigo-700 tabular-nums">¥0 / 年</span>
-          <span id="costRmbMonthly" class="text-xs text-slate-400 tabular-nums ml-1">(约 ¥0 / 月)</span>
+    <section id="costSummaryBar" class="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm space-y-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <span class="font-medium text-slate-800">预估保号成本：</span>
+            <span id="costRmbAnnual" class="font-bold text-indigo-700 tabular-nums">¥0 / 年</span>
+            <span id="costRmbMonthly" class="text-xs text-slate-400 tabular-nums ml-1">(约 ¥0 / 月)</span>
+          </div>
         </div>
+        <div id="costCurrencyBreakdown" class="text-xs text-slate-500 flex flex-wrap items-center gap-1.5"></div>
       </div>
-      <div id="costCurrencyBreakdown" class="text-xs text-slate-500 flex flex-wrap items-center gap-1.5"></div>
+      <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span id="fxStatusText">汇率：参考汇率（每周自动同步）</span>
+        <button id="btnRefreshFx" type="button" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-medium transition">
+          <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+          <span>刷新汇率</span>
+        </button>
+      </div>
     </section>
 
     <!-- Search, Filter & Sort Toolbar -->
@@ -203,8 +212,12 @@
             <input id="inputPhone" type="text" required placeholder="例如：+852 5123 4567" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
           </div>
           <div>
-            <label for="inputCarrier" class="block text-xs font-medium text-slate-700 mb-1">运营商 (自动匹配品牌徽章)</label>
-            <input id="inputCarrier" list="carrierDatalist" type="text" placeholder="例如：Club SIM / 3HK / Tello" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="inputCarrier" class="block text-xs font-medium text-slate-700 mb-1">运营商 (随国家同步 · 自动匹配徽章)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="inputCarrier" list="carrierDatalist" type="text" placeholder="例如：Club SIM / 3HK / CMHK" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="btnOpenCarrierPicker" type="button" class="px-2.5 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg shrink-0 transition whitespace-nowrap">选择</button>
+            </div>
+            <p id="carrierSyncHint" class="mt-1 text-[11px] text-slate-400 truncate">已同步当前地区运营商</p>
             <datalist id="carrierDatalist"></datalist>
           </div>
         </div>
@@ -235,8 +248,15 @@
             </select>
           </div>
           <div>
-            <label for="inputIccid" class="block text-xs font-medium text-slate-700 mb-1">ICCID / 账号 (选填)</label>
-            <input id="inputIccid" type="text" placeholder="选填，方便换机或查询" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+            <label for="inputRoaming" class="block text-xs font-medium text-slate-700 mb-1">推荐漫游运营商 (国内信号)</label>
+            <select id="inputRoaming" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="">未设置 / 自动选择</option>
+              <option value="中国移动 (CMCC)">中国移动 (CMCC)</option>
+              <option value="中国联通 (China Unicom)">中国联通 (China Unicom)</option>
+              <option value="中国电信 (China Telecom)">中国电信 (China Telecom)</option>
+              <option value="移动 / 联通双优">移动 / 联通双优</option>
+              <option value="三网通用">三网通用</option>
+            </select>
           </div>
         </div>
 
@@ -257,6 +277,14 @@
               <option value="JPY">JPY (日元)</option>
               <option value="SGD">SGD (新币)</option>
               <option value="TWD">TWD (台币)</option>
+              <option value="MOP">MOP (澳门元)</option>
+              <option value="KRW">KRW (韩元)</option>
+              <option value="THB">THB (泰铢)</option>
+              <option value="MYR">MYR (马币)</option>
+              <option value="AUD">AUD (澳元)</option>
+              <option value="CAD">CAD (加元)</option>
+              <option value="AED">AED (迪拉姆)</option>
+              <option value="TRY">TRY (里拉)</option>
             </select>
           </div>
           <div>
@@ -266,8 +294,13 @@
               <option value="90">每季 (90天)</option>
               <option value="180">半年 (180天)</option>
               <option value="365" selected>每年 (365天)</option>
+              <option value="custom">自定义天数</option>
               <option value="0">一次性/不计</option>
             </select>
+            <div id="customCycleWrap" class="hidden mt-1.5 flex items-center gap-1.5">
+              <input id="inputCustomCycleDays" type="number" min="1" step="1" placeholder="输入天数" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+              <span class="text-xs text-slate-500 shrink-0">天</span>
+            </div>
           </div>
         </div>
 
@@ -278,8 +311,11 @@
             <input id="inputLinkedAccounts" type="text" placeholder="例如：Wise, 美区Apple ID, TG" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label for="inputSecret" class="block text-xs font-medium text-slate-700 mb-1">PIN / PUK / LPA 激活码</label>
-            <input id="inputSecret" type="text" placeholder="选填，默认打码防窥隐藏" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+            <label for="inputCardType" class="block text-xs font-medium text-slate-700 mb-1">卡类型 (实体卡 / eSIM)</label>
+            <select id="inputCardType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="eSIM">eSIM (虚拟卡)</option>
+              <option value="实体卡">实体卡 (物理 SIM 卡)</option>
+            </select>
           </div>
         </div>
 
@@ -296,6 +332,36 @@
     </div>
   </div>
 
+
+  
+  <!-- Country-Synced Carrier Picker Modal -->
+  <div id="carrierPickerOverlay" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 animate-slide-up flex flex-col max-h-[85vh]">
+      <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">选择运营商</h3>
+          <p id="carrierPickerRegionLabel" class="text-[11px] text-indigo-600 font-medium mt-0.5">当前地区：🇭🇰 香港 (+852)</p>
+        </div>
+        <button id="btnCloseCarrierPicker" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 border-b border-slate-100 space-y-2.5 shrink-0 bg-slate-50/70">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="carrierSearchInput" type="text" placeholder="搜索运营商名称或类型（如 giffgaff、3HK、保号）..." class="w-full pl-9 pr-14 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          <button id="btnClearCarrierSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 px-1.5 py-0.5 rounded bg-slate-100">清空</button>
+        </div>
+        <div id="carrierScopeTabs" class="flex items-center gap-1.5">
+          <button type="button" data-scope="synced" class="carrier-scope-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap bg-indigo-600 text-white">当前地区 & 全球 eSIM</button>
+          <button type="button" data-scope="all" class="carrier-scope-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">全部国家运营商</button>
+        </div>
+      </div>
+
+      <div id="carrierListContainer" class="flex-1 overflow-y-auto p-3 space-y-4"></div>
+    </div>
+  </div>
 
   <!-- Searchable Region Picker Modal -->
   <div id="regionPickerOverlay" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -339,11 +405,13 @@
         </button>
       </div>
       <p id="renewTargetInfo" class="text-xs text-slate-500"></p>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" data-renew-days="30" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+30 天</button>
-        <button type="button" data-renew-days="90" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+90 天</button>
-        <button type="button" data-renew-days="180" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+180 天</button>
-        <button type="button" data-renew-days="365" class="renew-opt px-3 py-2.5 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition">+365 天 (1年)</button>
+      <button id="btnRenewByCycle" type="button" class="hidden w-full px-3 py-2.5 text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span id="btnRenewByCycleText">按计费周期续期</span>
+      </button>
+      <div class="flex items-center gap-2">
+        <input id="inputCustomRenewDays" type="number" min="1" step="1" placeholder="自定义续期天数" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+        <button id="btnCustomRenew" type="button" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition shrink-0">确认</button>
       </div>
       <div class="pt-2 border-t border-slate-100 space-y-2">
         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
@@ -418,44 +486,312 @@
 
     const PRIVACY_KEY = 'esim_privacy_mode_v1';
     let privacyMode = false;
-    const revealedSecrets = new Set();
 
     const CARRIER_BRANDS = [
-      { keys: ['club sim', 'clubsim'], name: 'Club SIM', short: 'CS', bg: '#DC2626', fg: '#FFFFFF' },
-      { keys: ['3hk', 'three hk', '3香港'], name: '3HK', short: '3HK', bg: '#059669', fg: '#FFFFFF' },
-      { keys: ['cmhk', '中国移动香港'], name: 'CMHK', short: 'CM', bg: '#0284C7', fg: '#FFFFFF' },
-      { keys: ['csl'], name: 'csl', short: 'csl', bg: '#1D4ED8', fg: '#FFFFFF' },
-      { keys: ['sosim'], name: 'SoSIM', short: 'SO', bg: '#D97706', fg: '#FFFFFF' },
-      { keys: ['birdie', '自由鸟'], name: 'Birdie', short: 'BD', bg: '#DB2777', fg: '#FFFFFF' },
-      { keys: ['tello'], name: 'Tello', short: 'TL', bg: '#16A34A', fg: '#FFFFFF' },
-      { keys: ['ultra'], name: 'Ultra Mobile', short: 'UM', bg: '#7C3AED', fg: '#FFFFFF' },
-      { keys: ['google fi', 'fi'], name: 'Google Fi', short: 'Fi', bg: '#2563EB', fg: '#FFFFFF' },
-      { keys: ['mint'], name: 'Mint Mobile', short: 'MN', bg: '#10B981', fg: '#FFFFFF' },
-      { keys: ['t-mobile', 'tmobile'], name: 'T-Mobile', short: 'TM', bg: '#E20074', fg: '#FFFFFF' },
-      { keys: ['at&t', 'att'], name: 'AT&T', short: 'AT', bg: '#0EA5E9', fg: '#FFFFFF' },
-      { keys: ['giffgaff'], name: 'giffgaff', short: 'gg', bg: '#1E293B', fg: '#FACC15' },
-      { keys: ['three uk', '3uk'], name: 'Three UK', short: '3UK', bg: '#111827', fg: '#FFFFFF' },
-      { keys: ['vodafone'], name: 'Vodafone', short: 'VF', bg: '#E60000', fg: '#FFFFFF' },
-      { keys: ['ee'], name: 'EE', short: 'EE', bg: '#0F766E', fg: '#FDE047' },
-      { keys: ['iijmio'], name: 'IIJmio', short: 'IIJ', bg: '#0284C7', fg: '#FFFFFF' },
-      { keys: ['rakuten', '乐天'], name: 'Rakuten', short: 'RK', bg: '#BF0000', fg: '#FFFFFF' },
-      { keys: ['softbank', '软银'], name: 'SoftBank', short: 'SB', bg: '#475569', fg: '#FFFFFF' },
-      { keys: ['airalo'], name: 'Airalo', short: 'AL', bg: '#F43F5E', fg: '#FFFFFF' },
-      { keys: ['holafly'], name: 'Holafly', short: 'HF', bg: '#E11D48', fg: '#FFFFFF' },
-      { keys: ['nomad'], name: 'Nomad', short: 'NM', bg: '#0F172A', fg: '#FFFFFF' },
-      { keys: ['redteago', '红茶'], name: 'RedteaGO', short: 'RT', bg: '#DC2626', fg: '#FFFFFF' },
-      { keys: ['roamless'], name: 'Roamless', short: 'RL', bg: '#4F46E5', fg: '#FFFFFF' },
-      { keys: ['singtel'], name: 'Singtel', short: 'ST', bg: '#DC2626', fg: '#FFFFFF' },
-      { keys: ['中华电信', 'cht'], name: '中华电信', short: 'CHT', bg: '#1D4ED8', fg: '#FFFFFF' }
+      // 🇭🇰 中国香港
+      { keys: ['club sim', 'clubsim'], name: 'Club SIM', short: 'CS', bg: '#DC2626', fg: '#FFFFFF', regions: ['香港'], tag: '保号热门' },
+      { keys: ['3hk', 'three hk', '3香港'], name: '3HK', short: '3HK', bg: '#059669', fg: '#FFFFFF', regions: ['香港'], tag: 'DIY eSIM' },
+      { keys: ['cmhk', '中国移动香港'], name: 'CMHK (中国移动香港)', short: 'CM', bg: '#0284C7', fg: '#FFFFFF', regions: ['香港'], tag: '主网' },
+      { keys: ['csl'], name: 'csl', short: 'csl', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['香港'], tag: '主网' },
+      { keys: ['1o1o'], name: '1O1O', short: '1O', bg: '#0F172A', fg: '#FDE047', regions: ['香港'], tag: '主网' },
+      { keys: ['smartone', '数码通'], name: 'SmarTone (数码通)', short: 'ST', bg: '#DC2626', fg: '#FFFFFF', regions: ['香港'], tag: '主网' },
+      { keys: ['sosim'], name: 'SoSIM', short: 'SO', bg: '#D97706', fg: '#FFFFFF', regions: ['香港'], tag: '保号热门' },
+      { keys: ['birdie', '自由鸟'], name: 'Birdie (自由鸟)', short: 'BD', bg: '#DB2777', fg: '#FFFFFF', regions: ['香港'], tag: '纯eSIM' },
+      { keys: ['hkbn', '香港宽频'], name: 'HKBN (香港宽频)', short: 'HB', bg: '#7C3AED', fg: '#FFFFFF', regions: ['香港'], tag: '本地' },
+      { keys: ['cuniq', '中国联通香港'], name: 'CUniq (联通香港)', short: 'CU', bg: '#E11D48', fg: '#FFFFFF', regions: ['香港'], tag: '一卡多号' },
+      { keys: ['ctexcel', '中国电信香港'], name: 'CTExcel (电信香港)', short: 'CT', bg: '#2563EB', fg: '#FFFFFF', regions: ['香港'], tag: '一卡多号' },
+      { keys: ['lucky sim'], name: 'Lucky SIM', short: 'LK', bg: '#EA580C', fg: '#FFFFFF', regions: ['香港'], tag: '保号热门' },
+      { keys: ['mysim'], name: 'MySIM', short: 'MY', bg: '#0891B2', fg: '#FFFFFF', regions: ['香港'], tag: '储值卡' },
+      { keys: ['valuegb'], name: 'ValueGB', short: 'VG', bg: '#16A34A', fg: '#FFFFFF', regions: ['香港'], tag: '储值卡' },
+
+      // 🇲🇴 中国澳门
+      { keys: ['ctm', '澳门电讯'], name: 'CTM (澳门电讯)', short: 'CTM', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['澳门'], tag: '主网' },
+      { keys: ['3macau', '3澳门'], name: '3Macau (3澳门)', short: '3M', bg: '#059669', fg: '#FFFFFF', regions: ['澳门'], tag: '主网' },
+      { keys: ['中国电信澳门', 'ct macau'], name: '中国电信澳门', short: 'CT', bg: '#0284C7', fg: '#FFFFFF', regions: ['澳门'], tag: '主网' },
+      { keys: ['smartone macau', '数码通澳门'], name: 'SmarTone 澳门', short: 'ST', bg: '#DC2626', fg: '#FFFFFF', regions: ['澳门'], tag: '主网' },
+
+      // 🇹🇼 中国台湾
+      { keys: ['中华电信', 'cht', 'chunghwa'], name: '中华电信', short: 'CHT', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['台湾'], tag: '主网' },
+      { keys: ['台湾大哥大', 'taiwan mobile'], name: '台湾大哥大', short: 'TWM', bg: '#EA580C', fg: '#FFFFFF', regions: ['台湾'], tag: '主网' },
+      { keys: ['远传', 'fet', 'fareastone'], name: '远传电信', short: 'FET', bg: '#DC2626', fg: '#FFFFFF', regions: ['台湾'], tag: '主网' },
+
+      // 🇨🇳 中国大陆
+      { keys: ['中国移动', 'cmcc'], name: '中国移动 (CMCC)', short: '移动', bg: '#0284C7', fg: '#FFFFFF', regions: ['中国大陆'], tag: '主网' },
+      { keys: ['中国联通', 'china unicom'], name: '中国联通', short: '联通', bg: '#DC2626', fg: '#FFFFFF', regions: ['中国大陆'], tag: '主网' },
+      { keys: ['中国电信', 'china telecom'], name: '中国电信', short: '电信', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['中国大陆'], tag: '主网' },
+      { keys: ['中国广电', 'cbn'], name: '中国广电', short: '广电', bg: '#EA580C', fg: '#FFFFFF', regions: ['中国大陆'], tag: '主网' },
+
+      // 🇺🇸 美国
+      { keys: ['tello'], name: 'Tello', short: 'TL', bg: '#16A34A', fg: '#FFFFFF', regions: ['美国'], tag: '保号热门' },
+      { keys: ['ultra'], name: 'Ultra Mobile', short: 'UM', bg: '#7C3AED', fg: '#FFFFFF', regions: ['美国'], tag: '保号热门' },
+      { keys: ['mint'], name: 'Mint Mobile', short: 'MN', bg: '#10B981', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+      { keys: ['google fi', 'fi'], name: 'Google Fi', short: 'Fi', bg: '#2563EB', fg: '#FFFFFF', regions: ['美国'], tag: '全球漫游' },
+      { keys: ['t-mobile', 'tmobile'], name: 'T-Mobile US', short: 'TM', bg: '#E20074', fg: '#FFFFFF', regions: ['美国'], tag: '主网' },
+      { keys: ['at&t', 'att'], name: 'AT&T', short: 'AT', bg: '#0EA5E9', fg: '#FFFFFF', regions: ['美国'], tag: '主网' },
+      { keys: ['verizon'], name: 'Verizon', short: 'VZ', bg: '#CD040B', fg: '#FFFFFF', regions: ['美国'], tag: '主网' },
+      { keys: ['us mobile'], name: 'US Mobile', short: 'USM', bg: '#4F46E5', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+      { keys: ['visible'], name: 'Visible', short: 'VS', bg: '#1E293B', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+      { keys: ['red pocket'], name: 'Red Pocket', short: 'RP', bg: '#DC2626', fg: '#FFFFFF', regions: ['美国'], tag: '保号热门' },
+      { keys: ['lyca mobile us', 'lyca'], name: 'Lyca Mobile US', short: 'LY', bg: '#0284C7', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+      { keys: ['cricket'], name: 'Cricket Wireless', short: 'CK', bg: '#16A34A', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+      { keys: ['helium'], name: 'Helium Mobile', short: 'HM', bg: '#4338CA', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+      { keys: ['h2o'], name: 'H2O Wireless', short: 'H2O', bg: '#0891B2', fg: '#FFFFFF', regions: ['美国'], tag: '保号热门' },
+      { keys: ['boost'], name: 'Boost Mobile', short: 'BM', bg: '#EA580C', fg: '#FFFFFF', regions: ['美国'], tag: '虚拟/eSIM' },
+
+      // 🇨🇦 加拿大
+      { keys: ['rogers'], name: 'Rogers', short: 'RG', bg: '#DA291C', fg: '#FFFFFF', regions: ['加拿大'], tag: '主网' },
+      { keys: ['bell'], name: 'Bell', short: 'BL', bg: '#00549A', fg: '#FFFFFF', regions: ['加拿大'], tag: '主网' },
+      { keys: ['telus'], name: 'Telus', short: 'TL', bg: '#4B286D', fg: '#FFFFFF', regions: ['加拿大'], tag: '主网' },
+      { keys: ['freedom'], name: 'Freedom Mobile', short: 'FM', bg: '#EA580C', fg: '#FFFFFF', regions: ['加拿大'], tag: '本地' },
+      { keys: ['fido'], name: 'Fido', short: 'FD', bg: '#F59E0B', fg: '#1E293B', regions: ['加拿大'], tag: '子品牌' },
+      { keys: ['koodo'], name: 'Koodo', short: 'KD', bg: '#6D28D9', fg: '#FFFFFF', regions: ['加拿大'], tag: '子品牌' },
+      { keys: ['public mobile'], name: 'Public Mobile', short: 'PM', bg: '#DB2777', fg: '#FFFFFF', regions: ['加拿大'], tag: '虚拟/eSIM' },
+      { keys: ['fizz'], name: 'Fizz', short: 'FZ', bg: '#059669', fg: '#FFFFFF', regions: ['加拿大'], tag: '纯线上' },
+
+      // 🇬🇧 英国
+      { keys: ['giffgaff'], name: 'giffgaff', short: 'gg', bg: '#1E293B', fg: '#FACC15', regions: ['英国'], tag: '保号热门' },
+      { keys: ['three uk', '3uk'], name: 'Three UK', short: '3UK', bg: '#111827', fg: '#FFFFFF', regions: ['英国'], tag: '主网' },
+      { keys: ['vodafone uk', 'vodafone'], name: 'Vodafone UK', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['英国'], tag: '主网' },
+      { keys: ['ee'], name: 'EE', short: 'EE', bg: '#0F766E', fg: '#FDE047', regions: ['英国'], tag: '主网' },
+      { keys: ['o2 uk', 'o2'], name: 'O2 UK', short: 'O2', bg: '#0019A5', fg: '#FFFFFF', regions: ['英国'], tag: '主网' },
+      { keys: ['lebara uk', 'lebara'], name: 'Lebara UK', short: 'LB', bg: '#0284C7', fg: '#FFFFFF', regions: ['英国'], tag: '虚拟/eSIM' },
+      { keys: ['lyca mobile uk', 'lycamobile'], name: 'Lyca Mobile UK', short: 'LY', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['英国'], tag: '虚拟/eSIM' },
+      { keys: ['voxi'], name: 'VOXI', short: 'VX', bg: '#18181B', fg: '#FFFFFF', regions: ['英国'], tag: '子品牌' },
+      { keys: ['smarty'], name: 'SMARTY', short: 'SM', bg: '#059669', fg: '#FFFFFF', regions: ['英国'], tag: '子品牌' },
+      { keys: ['cmlink uk'], name: 'CMLink UK', short: 'CM', bg: '#0284C7', fg: '#FFFFFF', regions: ['英国'], tag: '一卡双号' },
+      { keys: ['ctexcel uk'], name: 'CTExcel UK', short: 'CT', bg: '#2563EB', fg: '#FFFFFF', regions: ['英国'], tag: '一卡双号' },
+
+      // 🇯🇵 日本
+      { keys: ['docomo', 'ntt'], name: 'NTT docomo', short: 'DC', bg: '#CC0033', fg: '#FFFFFF', regions: ['日本'], tag: '主网' },
+      { keys: ['au', 'kddi'], name: 'au (KDDI)', short: 'au', bg: '#EA580C', fg: '#FFFFFF', regions: ['日本'], tag: '主网' },
+      { keys: ['softbank', '软银'], name: 'SoftBank (软银)', short: 'SB', bg: '#475569', fg: '#FFFFFF', regions: ['日本'], tag: '主网' },
+      { keys: ['rakuten', '乐天'], name: 'Rakuten Mobile (乐天)', short: 'RK', bg: '#BF0000', fg: '#FFFFFF', regions: ['日本'], tag: '主网/eSIM' },
+      { keys: ['iijmio'], name: 'IIJmio', short: 'IIJ', bg: '#0284C7', fg: '#FFFFFF', regions: ['日本'], tag: '虚拟/eSIM' },
+      { keys: ['ahamo'], name: 'ahamo', short: 'ah', bg: '#4F46E5', fg: '#FFFFFF', regions: ['日本'], tag: '纯eSIM' },
+      { keys: ['povo'], name: 'povo2.0', short: 'pv', bg: '#FACC15', fg: '#1E293B', regions: ['日本'], tag: '保号热门' },
+      { keys: ['linemo'], name: 'LINEMO', short: 'LN', bg: '#16A34A', fg: '#FFFFFF', regions: ['日本'], tag: '纯线上' },
+      { keys: ['uq mobile'], name: 'UQ mobile', short: 'UQ', bg: '#0EA5E9', fg: '#FFFFFF', regions: ['日本'], tag: '子品牌' },
+      { keys: ['ymobile', 'y!mobile'], name: 'Y!mobile', short: 'YM', bg: '#DC2626', fg: '#FFFFFF', regions: ['日本'], tag: '子品牌' },
+      { keys: ['sakura'], name: 'Sakura Mobile', short: 'SK', bg: '#EC4899', fg: '#FFFFFF', regions: ['日本'], tag: '游客/外籍' },
+      { keys: ['mobal'], name: 'Mobal', short: 'MB', bg: '#059669', fg: '#FFFFFF', regions: ['日本'], tag: '外籍语音' },
+
+      // 🇰🇷 韩国
+      { keys: ['skt', 'sk telecom'], name: 'SK Telecom (SKT)', short: 'SKT', bg: '#EA002C', fg: '#FFFFFF', regions: ['韩国'], tag: '主网' },
+      { keys: ['kt', 'olleh'], name: 'KT (Olleh)', short: 'KT', bg: '#1E293B', fg: '#FFFFFF', regions: ['韩国'], tag: '主网' },
+      { keys: ['lg u+', 'lgu'], name: 'LG U+', short: 'LG', bg: '#D90479', fg: '#FFFFFF', regions: ['韩国'], tag: '主网' },
+      { keys: ['chingu', '亲故'], name: 'Chingu Mobile (亲故)', short: 'CG', bg: '#059669', fg: '#FFFFFF', regions: ['韩国'], tag: '留学生' },
+
+      // 🇸🇬 新加坡
+      { keys: ['singtel', '新电信'], name: 'Singtel (新电信)', short: 'ST', bg: '#DC2626', fg: '#FFFFFF', regions: ['新加坡'], tag: '主网' },
+      { keys: ['starhub', '星和'], name: 'StarHub (星和)', short: 'SH', bg: '#16A34A', fg: '#FFFFFF', regions: ['新加坡'], tag: '主网' },
+      { keys: ['m1'], name: 'M1', short: 'M1', bg: '#EA580C', fg: '#FFFFFF', regions: ['新加坡'], tag: '主网' },
+      { keys: ['simba', 'tpg'], name: 'SIMBA (TPG)', short: 'SB', bg: '#D97706', fg: '#FFFFFF', regions: ['新加坡'], tag: '主网' },
+      { keys: ['circles'], name: 'Circles.Life', short: 'CL', bg: '#E11D48', fg: '#FFFFFF', regions: ['新加坡'], tag: '虚拟/eSIM' },
+      { keys: ['gomo'], name: 'GOMO', short: 'GM', bg: '#7C3AED', fg: '#FFFFFF', regions: ['新加坡'], tag: '纯线上' },
+      { keys: ['cmlink sg'], name: 'CMLink SG', short: 'CM', bg: '#0284C7', fg: '#FFFFFF', regions: ['新加坡'], tag: '一卡双号' },
+
+      // 🇹🇭 泰国
+      { keys: ['ais'], name: 'AIS', short: 'AIS', bg: '#65A30D', fg: '#FFFFFF', regions: ['泰国'], tag: '主网' },
+      { keys: ['truemove', 'true'], name: 'TrueMove H', short: 'TM', bg: '#DC2626', fg: '#FFFFFF', regions: ['泰国'], tag: '主网' },
+      { keys: ['dtac'], name: 'dtac', short: 'dt', bg: '#0284C7', fg: '#FFFFFF', regions: ['泰国'], tag: '主网' },
+
+      // 🇲🇾 马来西亚
+      { keys: ['maxis', 'hotlink'], name: 'Maxis / Hotlink', short: 'MX', bg: '#16A34A', fg: '#FFFFFF', regions: ['马来西亚'], tag: '主网' },
+      { keys: ['celcomdigi', 'celcom', 'digi'], name: 'CelcomDigi', short: 'CD', bg: '#0284C7', fg: '#FACC15', regions: ['马来西亚'], tag: '主网' },
+      { keys: ['u mobile'], name: 'U Mobile', short: 'UM', bg: '#EA580C', fg: '#FFFFFF', regions: ['马来西亚'], tag: '主网' },
+      { keys: ['yes 5g'], name: 'Yes 5G', short: 'YES', bg: '#DB2777', fg: '#FFFFFF', regions: ['马来西亚'], tag: 'eSIM' },
+      { keys: ['tune talk'], name: 'Tune Talk', short: 'TT', bg: '#DC2626', fg: '#FFFFFF', regions: ['马来西亚'], tag: '虚拟/预付' },
+
+      // 🇮🇩 印尼 / 🇵🇭 菲律宾 / 🇻🇳 越南 / 🇮🇳 印度
+      { keys: ['telkomsel'], name: 'Telkomsel', short: 'TS', bg: '#DC2626', fg: '#FFFFFF', regions: ['印度尼西亚'], tag: '主网' },
+      { keys: ['indosat', 'im3'], name: 'Indosat (IM3)', short: 'IS', bg: '#EAB308', fg: '#1E293B', regions: ['印度尼西亚'], tag: '主网' },
+      { keys: ['xl axiata'], name: 'XL Axiata', short: 'XL', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['印度尼西亚'], tag: '主网' },
+      { keys: ['globe'], name: 'Globe Telecom', short: 'GL', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['菲律宾'], tag: '主网' },
+      { keys: ['smart'], name: 'Smart', short: 'SM', bg: '#16A34A', fg: '#FFFFFF', regions: ['菲律宾'], tag: '主网' },
+      { keys: ['viettel'], name: 'Viettel', short: 'VT', bg: '#DC2626', fg: '#FFFFFF', regions: ['越南'], tag: '主网' },
+      { keys: ['vinaphone'], name: 'Vinaphone', short: 'VN', bg: '#0284C7', fg: '#FFFFFF', regions: ['越南'], tag: '主网' },
+      { keys: ['mobifone'], name: 'MobiFone', short: 'MF', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['越南'], tag: '主网' },
+      { keys: ['jio'], name: 'Jio', short: 'Jio', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['印度'], tag: '主网' },
+      { keys: ['airtel'], name: 'Airtel', short: 'AT', bg: '#DC2626', fg: '#FFFFFF', regions: ['印度'], tag: '主网' },
+
+      // 🇦🇺 澳大利亚 / 🇳🇿 新西兰
+      { keys: ['telstra'], name: 'Telstra', short: 'TS', bg: '#0284C7', fg: '#FFFFFF', regions: ['澳大利亚'], tag: '主网' },
+      { keys: ['optus'], name: 'Optus', short: 'OP', bg: '#0F766E', fg: '#FACC15', regions: ['澳大利亚'], tag: '主网' },
+      { keys: ['vodafone au'], name: 'Vodafone AU', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['澳大利亚'], tag: '主网' },
+      { keys: ['amaysim'], name: 'Amaysim', short: 'AM', bg: '#EA580C', fg: '#FFFFFF', regions: ['澳大利亚'], tag: '虚拟/eSIM' },
+      { keys: ['felix'], name: 'felix mobile', short: 'FX', bg: '#16A34A', fg: '#FFFFFF', regions: ['澳大利亚'], tag: '纯eSIM' },
+      { keys: ['spark'], name: 'Spark NZ', short: 'SP', bg: '#7C3AED', fg: '#FFFFFF', regions: ['新西兰'], tag: '主网' },
+      { keys: ['one nz'], name: 'One NZ', short: '1NZ', bg: '#059669', fg: '#FFFFFF', regions: ['新西兰'], tag: '主网' },
+      { keys: ['2degrees'], name: '2degrees', short: '2°', bg: '#0284C7', fg: '#FFFFFF', regions: ['新西兰'], tag: '主网' },
+
+      // 🇪🇺 欧洲主要国家
+      { keys: ['telekom de', 'telekom'], name: 'Telekom DE', short: 'TK', bg: '#E20074', fg: '#FFFFFF', regions: ['德国'], tag: '主网' },
+      { keys: ['vodafone de'], name: 'Vodafone DE', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['德国'], tag: '主网' },
+      { keys: ['o2 de'], name: 'O2 DE', short: 'O2', bg: '#0019A5', fg: '#FFFFFF', regions: ['德国'], tag: '主网' },
+      { keys: ['fraenk'], name: 'fraenk', short: 'fk', bg: '#10B981', fg: '#FFFFFF', regions: ['德国'], tag: '纯eSIM' },
+      { keys: ['congstar'], name: 'congstar', short: 'cs', bg: '#1E293B', fg: '#FFFFFF', regions: ['德国'], tag: '子品牌' },
+      { keys: ['aldi talk'], name: 'Aldi Talk', short: 'AT', bg: '#0284C7', fg: '#FFFFFF', regions: ['德国'], tag: '预付卡' },
+      { keys: ['orange fr', 'orange'], name: 'Orange FR', short: 'OR', bg: '#FF7900', fg: '#FFFFFF', regions: ['法国'], tag: '主网' },
+      { keys: ['sfr'], name: 'SFR', short: 'SFR', bg: '#DC2626', fg: '#FFFFFF', regions: ['法国'], tag: '主网' },
+      { keys: ['bouygues'], name: 'Bouygues Telecom', short: 'BY', bg: '#0284C7', fg: '#FFFFFF', regions: ['法国'], tag: '主网' },
+      { keys: ['free mobile'], name: 'Free Mobile', short: 'FR', bg: '#BE123C', fg: '#FFFFFF', regions: ['法国'], tag: '主网' },
+      { keys: ['movistar'], name: 'Movistar', short: 'MV', bg: '#0284C7', fg: '#FFFFFF', regions: ['西班牙'], tag: '主网' },
+      { keys: ['orange es'], name: 'Orange ES', short: 'OR', bg: '#FF7900', fg: '#FFFFFF', regions: ['西班牙'], tag: '主网' },
+      { keys: ['vodafone es'], name: 'Vodafone ES', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['西班牙'], tag: '主网' },
+      { keys: ['digi spain'], name: 'Digi Spain', short: 'DG', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['西班牙'], tag: '高性价比' },
+      { keys: ['tim'], name: 'TIM', short: 'TIM', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['意大利'], tag: '主网' },
+      { keys: ['vodafone it'], name: 'Vodafone IT', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['意大利'], tag: '主网' },
+      { keys: ['windtre'], name: 'WINDTRE', short: 'W3', bg: '#EA580C', fg: '#FFFFFF', regions: ['意大利'], tag: '主网' },
+      { keys: ['iliad'], name: 'Iliad IT', short: 'IL', bg: '#DC2626', fg: '#FFFFFF', regions: ['意大利'], tag: '主网' },
+      { keys: ['kpn'], name: 'KPN', short: 'KPN', bg: '#16A34A', fg: '#FFFFFF', regions: ['荷兰'], tag: '主网' },
+      { keys: ['odido'], name: 'Odido', short: 'OD', bg: '#4F46E5', fg: '#FFFFFF', regions: ['荷兰'], tag: '主网' },
+      { keys: ['vodafone nl'], name: 'Vodafone NL', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['荷兰'], tag: '主网' },
+      { keys: ['swisscom'], name: 'Swisscom', short: 'SC', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['瑞士'], tag: '主网' },
+      { keys: ['sunrise'], name: 'Sunrise', short: 'SR', bg: '#DC2626', fg: '#FFFFFF', regions: ['瑞士'], tag: '主网' },
+      { keys: ['salt'], name: 'Salt', short: 'SL', bg: '#1E293B', fg: '#FFFFFF', regions: ['瑞士'], tag: '主网' },
+      { keys: ['telia'], name: 'Telia', short: 'TL', bg: '#7C3AED', fg: '#FFFFFF', regions: ['瑞典', '挪威', '丹麦', '芬兰'], tag: '主网' },
+      { keys: ['telenor'], name: 'Telenor', short: 'TN', bg: '#0284C7', fg: '#FFFFFF', regions: ['挪威', '瑞典', '丹麦'], tag: '主网' },
+      { keys: ['orange pl'], name: 'Orange PL', short: 'OR', bg: '#FF7900', fg: '#FFFFFF', regions: ['波兰'], tag: '主网' },
+      { keys: ['play'], name: 'Play', short: 'PL', bg: '#6D28D9', fg: '#FFFFFF', regions: ['波兰'], tag: '主网' },
+      { keys: ['meo'], name: 'MEO', short: 'MEO', bg: '#0F766E', fg: '#FFFFFF', regions: ['葡萄牙'], tag: '主网' },
+      { keys: ['three ie'], name: 'Three IE', short: '3IE', bg: '#111827', fg: '#FFFFFF', regions: ['爱尔兰'], tag: '主网' },
+      { keys: ['a1'], name: 'A1', short: 'A1', bg: '#DC2626', fg: '#FFFFFF', regions: ['奥地利'], tag: '主网' },
+      { keys: ['proximus'], name: 'Proximus', short: 'PX', bg: '#6D28D9', fg: '#FFFFFF', regions: ['比利时'], tag: '主网' },
+
+      // 🇷🇺 / 🇹🇷 / 中东 / 拉美 / 非洲
+      { keys: ['mts'], name: 'MTS', short: 'MTS', bg: '#DC2626', fg: '#FFFFFF', regions: ['俄罗斯'], tag: '主网' },
+      { keys: ['beeline'], name: 'Beeline', short: 'BL', bg: '#EAB308', fg: '#1E293B', regions: ['俄罗斯'], tag: '主网' },
+      { keys: ['megafon'], name: 'MegaFon', short: 'MF', bg: '#16A34A', fg: '#FFFFFF', regions: ['俄罗斯'], tag: '主网' },
+      { keys: ['turkcell'], name: 'Turkcell', short: 'TC', bg: '#1D4ED8', fg: '#FACC15', regions: ['土耳其'], tag: '主网' },
+      { keys: ['vodafone tr'], name: 'Vodafone TR', short: 'VF', bg: '#E60000', fg: '#FFFFFF', regions: ['土耳其'], tag: '主网' },
+      { keys: ['etisalat', 'e&'], name: 'e& (Etisalat)', short: 'e&', bg: '#DC2626', fg: '#FFFFFF', regions: ['阿联酋'], tag: '主网' },
+      { keys: ['du'], name: 'du', short: 'du', bg: '#0284C7', fg: '#FFFFFF', regions: ['阿联酋'], tag: '主网' },
+      { keys: ['stc'], name: 'stc', short: 'stc', bg: '#4F008C', fg: '#FFFFFF', regions: ['沙特阿拉伯'], tag: '主网' },
+      { keys: ['telcel'], name: 'Telcel', short: 'TC', bg: '#1D4ED8', fg: '#FFFFFF', regions: ['墨西哥'], tag: '主网' },
+      { keys: ['vivo'], name: 'Vivo', short: 'VV', bg: '#6D28D9', fg: '#FFFFFF', regions: ['巴西'], tag: '主网' },
+      { keys: ['claro'], name: 'Claro', short: 'CL', bg: '#DC2626', fg: '#FFFFFF', regions: ['巴西', '阿根廷', '智利'], tag: '主网' },
+      { keys: ['vodacom'], name: 'Vodacom', short: 'VC', bg: '#E60000', fg: '#FFFFFF', regions: ['南非'], tag: '主网' },
+      { keys: ['mtn'], name: 'MTN', short: 'MTN', bg: '#EAB308', fg: '#1E293B', regions: ['南非', '尼日利亚'], tag: '主网' },
+      { keys: ['safaricom'], name: 'Safaricom', short: 'SF', bg: '#16A34A', fg: '#FFFFFF', regions: ['肯尼亚'], tag: '主网' },
+
+      // 🌍 全球 / 跨境 eSIM 平台
+      { keys: ['airalo'], name: 'Airalo', short: 'AL', bg: '#F43F5E', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['holafly'], name: 'Holafly', short: 'HF', bg: '#E11D48', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['nomad'], name: 'Nomad', short: 'NM', bg: '#0F172A', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['redteago', '红茶'], name: 'RedteaGO (红茶移动)', short: 'RT', bg: '#DC2626', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['roamless'], name: 'Roamless', short: 'RL', bg: '#4F46E5', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['ubigi'], name: 'Ubigi', short: 'UB', bg: '#0284C7', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['eskimo'], name: 'Eskimo', short: 'EK', bg: '#2563EB', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['saily'], name: 'Saily', short: 'SL', bg: '#EAB308', fg: '#1E293B', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['yesim'], name: 'Yesim', short: 'YS', bg: '#EA580C', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['bnesim'], name: 'BNESIM', short: 'BN', bg: '#059669', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['keepgo'], name: 'Keepgo', short: 'KG', bg: '#7C3AED', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['dent'], name: 'Dent', short: 'DT', bg: '#0F172A', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['truphone'], name: 'Truphone', short: 'TP', bg: '#0891B2', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['flexiroam'], name: 'Flexiroam', short: 'FL', bg: '#E11D48', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['mobimatter'], name: 'MobiMatter', short: 'MM', bg: '#4F46E5', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['jetpac'], name: 'Jetpac', short: 'JP', bg: '#0EA5E9', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['bytesim'], name: 'ByteSIM', short: 'BS', bg: '#2563EB', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' },
+      { keys: ['firsty'], name: 'Firsty', short: 'FY', bg: '#16A34A', fg: '#FFFFFF', regions: ['GLOBAL'], tag: '全球eSIM' }
     ];
 
     const CURRENCY_SYMBOLS = {
-      HKD: 'HK$', USD: '$', CNY: '¥', GBP: '£', EUR: '€', JPY: '¥', SGD: 'S$', TWD: 'NT$'
+      HKD: 'HK$', USD: '$', CNY: '¥', GBP: '£', EUR: '€', JPY: '¥', SGD: 'S$', TWD: 'NT$',
+      MOP: 'MOP$', KRW: '₩', THB: '฿', MYR: 'RM', AUD: 'A$', CAD: 'C$', AED: 'AED ', TRY: '₺'
     };
 
     const APPROX_CNY_RATES = {
-      CNY: 1, HKD: 0.93, USD: 7.25, GBP: 9.15, EUR: 7.65, JPY: 0.048, SGD: 5.38, TWD: 0.22
+      CNY: 1, HKD: 0.93, USD: 7.25, GBP: 9.15, EUR: 7.65, JPY: 0.048, SGD: 5.38, TWD: 0.22,
+      MOP: 0.90, KRW: 0.0052, THB: 0.21, MYR: 1.63, AUD: 4.70, CAD: 5.15, AED: 1.97, TRY: 0.21
     };
+
+    let currencyManuallyChanged = false;
+
+    const FX_CACHE_KEY = 'esim_fx_cache_v1';
+    let fxMeta = { source: '内置参考汇率', updatedAt: '' };
+
+    function updateFxStatusUI() {
+      const el = document.getElementById('fxStatusText');
+      if (!el) return;
+      if (fxMeta.updatedAt) {
+        el.textContent = `汇率：${fxMeta.source} · 更新于 ${fxMeta.updatedAt}（每7天自动同步）`;
+      } else {
+        el.textContent = `汇率：${fxMeta.source}（每7天自动同步）`;
+      }
+    }
+
+    async function loadFxRates(force = false) {
+      const now = Date.now();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      if (!force) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(FX_CACHE_KEY) || 'null');
+          if (cached && cached.rates) {
+            Object.assign(APPROX_CNY_RATES, cached.rates);
+            fxMeta.source = cached.source || '美元交叉汇率';
+            fxMeta.updatedAt = cached.updatedAt || '';
+            updateFxStatusUI();
+            render();
+            if (cached.ts && (now - cached.ts) < sevenDaysMs) return;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && data.result === 'success' && data.rates && data.rates.CNY) {
+          const usdToCny = Number(data.rates.CNY);
+          const newRates = { CNY: 1, USD: usdToCny };
+          Object.keys(APPROX_CNY_RATES).forEach(cur => {
+            if (cur !== 'CNY' && cur !== 'USD' && data.rates[cur]) {
+              newRates[cur] = Number((usdToCny / Number(data.rates[cur])).toFixed(6));
+            }
+          });
+          Object.assign(APPROX_CNY_RATES, newRates);
+          const d = new Date();
+          const dateStr = formatDateISO(d);
+          fxMeta = { source: '实时美元交叉汇率', updatedAt: dateStr };
+          try {
+            localStorage.setItem(FX_CACHE_KEY, JSON.stringify({
+              ts: now,
+              rates: newRates,
+              source: fxMeta.source,
+              updatedAt: dateStr
+            }));
+          } catch (e) {}
+          updateFxStatusUI();
+          render();
+          if (force) showToast('已同步最新汇率');
+        }
+      } catch (e) {
+        updateFxStatusUI();
+        if (force) showToast('暂无法连接汇率接口，继续使用当前汇率');
+      }
+    }
+
+
+    function getDefaultCurrencyForRegion(regionVal) {
+      const s = String(regionVal || '');
+      if (s.includes('香港') || s.includes('+852')) return 'HKD';
+      if (s.includes('澳门') || s.includes('+853')) return 'MOP';
+      if (s.includes('台湾') || s.includes('+886')) return 'TWD';
+      if (s.includes('中国大陆') || s.includes('+86')) return 'CNY';
+      if (s.includes('日本') || s.includes('+81')) return 'JPY';
+      if (s.includes('韩国') || s.includes('+82')) return 'KRW';
+      if (s.includes('新加坡') || s.includes('+65')) return 'SGD';
+      if (s.includes('泰国') || s.includes('+66')) return 'THB';
+      if (s.includes('马来西亚') || s.includes('+60')) return 'MYR';
+      if (s.includes('英国') || s.includes('+44')) return 'GBP';
+      if (s.includes('澳大利亚') || s.includes('+61')) return 'AUD';
+      if (s.includes('加拿大')) return 'CAD';
+      if (s.includes('阿联酋') || s.includes('+971')) return 'AED';
+      if (s.includes('土耳其') || s.includes('+90')) return 'TRY';
+      const eurCountries = ['德国', '法国', '意大利', '西班牙', '葡萄牙', '荷兰', '比利时', '卢森堡', '奥地利', '爱尔兰', '芬兰', '希腊', '斯洛伐克', '斯洛文尼亚', '爱沙尼亚', '拉脱维亚', '立陶宛', '塞浦路斯', '马耳他', '克罗地亚', '欧洲'];
+      if (eurCountries.some(c => s.includes(c))) return 'EUR';
+      return 'USD';
+    }
 
     function getCarrierBadge(carrierName) {
       const raw = (carrierName || '').trim();
@@ -473,6 +809,110 @@
       return { short, bg: palette[hash % palette.length], fg: '#FFFFFF', matched: false };
     }
 
+    const CARRIER_DOMAINS = {
+      'Club SIM': 'clubsim.com.hk', '3HK': 'three.com.hk', 'CMHK (中国移动香港)': 'hk.chinamobile.com',
+      'csl': 'hkcsl.com', '1O1O': '1010.com.hk', 'SmarTone (数码通)': 'smartone.com',
+      'SoSIM': 'three.com.hk', 'Birdie (自由鸟)': 'birdie.com.hk', 'HKBN (香港宽频)': 'hkbn.net',
+      'CUniq (联通香港)': 'cuniq.com', 'CTExcel (电信香港)': 'ctexcel.com.hk', 'Lucky SIM': 'luckysim.com.hk',
+      'CTM (澳门电讯)': 'ctm.net', '3Macau (3澳门)': 'three.com.mo',
+      '中华电信': 'cht.com.tw', '台湾大哥大': 'taiwanmobile.com', '远传电信': 'fetnet.net',
+      '中国移动 (CMCC)': '10086.cn', '中国联通 (China Unicom)': '10010.com', '中国电信 (China Telecom)': '189.cn',
+      'Tello': 'tello.com', 'Ultra Mobile': 'ultramobile.com', 'Mint Mobile': 'mintmobile.com',
+      'Google Fi': 'fi.google.com', 'T-Mobile US': 't-mobile.com', 'AT&T': 'att.com', 'Verizon': 'verizon.com',
+      'US Mobile': 'usmobile.com', 'Visible': 'visible.com', 'Red Pocket': 'redpocket.com',
+      'Lyca Mobile US': 'lycamobile.us', 'Cricket Wireless': 'cricketwireless.com', 'Helium Mobile': 'hellohelium.com',
+      'Rogers': 'rogers.com', 'Bell': 'bell.ca', 'Telus': 'telus.com', 'Freedom Mobile': 'freedommobile.ca',
+      'Fido': 'fido.ca', 'Koodo': 'koodo.com', 'Fizz': 'fizz.ca',
+      'giffgaff': 'giffgaff.com', 'Three UK': 'three.co.uk', 'Vodafone UK': 'vodafone.co.uk', 'EE': 'ee.co.uk',
+      'O2 UK': 'o2.co.uk', 'Lebara UK': 'lebara.co.uk', 'VOXI': 'voxi.co.uk', 'SMARTY': 'smarty.co.uk',
+      'NTT docomo': 'docomo.ne.jp', 'au (KDDI)': 'au.com', 'SoftBank (软银)': 'softbank.jp',
+      'Rakuten Mobile (乐天)': 'network.mobile.rakuten.co.jp', 'IIJmio': 'iijmio.jp', 'ahamo': 'ahamo.com',
+      'povo2.0': 'povo.jp', 'LINEMO': 'linemo.jp', 'UQ mobile': 'uqwimax.jp', 'Y!mobile': 'ymobile.jp',
+      'SK Telecom (SKT)': 'sktelecom.com', 'KT (Olleh)': 'kt.com', 'LG U+': 'lguplus.com',
+      'Singtel (新电信)': 'singtel.com', 'StarHub (星和)': 'starhub.com', 'M1': 'm1.com.sg', 'SIMBA (TPG)': 'simba.sg',
+      'AIS': 'ais.th', 'TrueMove H': 'true.th', 'dtac': 'dtac.co.th',
+      'Maxis / Hotlink': 'maxis.com.my', 'CelcomDigi': 'celcomdigi.com', 'U Mobile': 'u.com.my',
+      'Telkomsel': 'telkomsel.com', 'Globe Telecom': 'globe.com.ph', 'Viettel': 'viettel.vn',
+      'Telstra': 'telstra.com.au', 'Optus': 'optus.com.au', 'Vodafone AU': 'vodafone.com.au',
+      'Spark NZ': 'spark.co.nz', 'One NZ': 'one.nz',
+      'Telekom DE': 'telekom.de', 'Vodafone DE': 'vodafone.de', 'O2 DE': 'o2online.de', 'fraenk': 'fraenk.de',
+      'Orange FR': 'orange.fr', 'SFR': 'sfr.fr', 'Bouygues Telecom': 'bouyguestelecom.fr', 'Free Mobile': 'mobile.free.fr',
+      'Movistar': 'movistar.es', 'TIM': 'tim.it', 'Iliad IT': 'iliad.it', 'KPN': 'kpn.com', 'Odido': 'odido.nl',
+      'Swisscom': 'swisscom.ch', 'Sunrise': 'sunrise.ch', 'Telia': 'telia.se', 'Telenor': 'telenor.no',
+      'Airalo': 'airalo.com', 'Holafly': 'holafly.com', 'Nomad': 'getnomad.app',
+      'RedteaGO (红茶移动)': 'redteago.com', 'Roamless': 'roamless.com', 'Ubigi': 'ubigi.com',
+      'Eskimo': 'eskimo.travel', 'Saily': 'saily.com', 'Yesim': 'yesim.app', 'BNESIM': 'bnesim.com',
+      'Keepgo': 'keepgo.com', 'MobiMatter': 'mobimatter.com', 'Jetpac': 'jetpacglobal.com', 'Firsty': 'firsty.app'
+    };
+
+    function getCarrierSvgMark(badge, carrierName) {
+      const low = String(carrierName || '').toLowerCase();
+      const c = badge.bg || '#4F46E5';
+      const fg = badge.fg || '#FFFFFF';
+      // Custom recognizable vector brand emblems
+      if (low.includes('vodafone')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><circle cx="16" cy="16" r="14" fill="#E60000"/><path d="M16.8 7.5c-4.5.3-7.8 4-7.8 8.6 0 4.8 3.6 8.4 8.2 8.4 4.1 0 7.1-2.8 7.1-6.5 0-3.3-2.5-5.7-5.8-5.7-1.1 0-2 .3-2.7.8.4-2.5 2-4.3 4.3-4.8-.9-.6-2.1-.9-3.3-.8z" fill="#fff"/></svg>`;
+      }
+      if (low.includes('3hk') || low.includes('three') || low.includes('3macau')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="${c}"/><path d="M11 10.5c1.5-1.3 3.5-2 5.7-2 3.4 0 5.6 1.7 5.6 4.2 0 1.8-1.1 3-2.8 3.5 2 .5 3.3 1.9 3.3 4 0 2.9-2.5 4.8-6.2 4.8-2.4 0-4.6-.7-6.1-2l1.6-2.6c1.2.9 2.7 1.5 4.2 1.5 1.9 0 3-.8 3-2 0-1.3-1.1-2-3.2-2h-1.8v-2.7h1.6c1.8 0 2.8-.7 2.8-1.8 0-1.1-1-1.8-2.6-1.8-1.4 0-2.6.5-3.6 1.3L11 10.5z" fill="#fff"/></svg>`;
+      }
+      if (low.includes('t-mobile') || low.includes('telekom')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#E20074"/><path d="M8 9h16v4.5h-2v-2h-4.5v11.5h2.5v2H12v-2h2.5V11.5H10v2H8V9z" fill="#fff"/><rect x="8.5" y="16" width="2.8" height="2.8" fill="#fff"/><rect x="20.7" y="16" width="2.8" height="2.8" fill="#fff"/></svg>`;
+      }
+      if (low.includes('at&t')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><circle cx="16" cy="16" r="13.5" fill="#00A8E0"/><path d="M4.5 11.5h23M3 16h26M4.5 20.5h23M8 7.5h16M8 24.5h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+      }
+      if (low.includes('verizon')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#111827"/><path d="M9 16.5l4.8 6.5L23.5 8" fill="none" stroke="#CD040B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+      if (low.includes('google fi')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect x="6" y="18" width="5" height="8" rx="2.5" fill="#34A853"/><rect x="13.5" y="12" width="5" height="14" rx="2.5" fill="#FBBC05"/><rect x="21" y="6" width="5" height="20" rx="2.5" fill="#4285F4"/></svg>`;
+      }
+      if (low.includes('giffgaff')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#1E293B"/><circle cx="11.5" cy="16" r="4.5" fill="none" stroke="#FACC15" stroke-width="2.6"/><circle cx="20.5" cy="16" r="4.5" fill="none" stroke="#FACC15" stroke-width="2.6"/></svg>`;
+      }
+      if (low.includes('softbank') || low.includes('软银')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#334155"/><rect x="6" y="9" width="20" height="5" rx="1.5" fill="#E2E8F0"/><rect x="6" y="18" width="20" height="5" rx="1.5" fill="#E2E8F0"/></svg>`;
+      }
+      if (low.includes('airalo')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#F43F5E"/><path d="M7 19c3-6 7-8 9-8s6 2 9 8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="21" r="2.3" fill="#fff"/></svg>`;
+      }
+      if (low.includes('holafly')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#E11D48"/><path d="M16 6c3 4 6 7 6 11.5a6 6 0 11-12 0c0-3 1.5-5.5 3.2-7.5.4 2 1.8 3 2.8 3 0-2.8 0-5 0-7z" fill="#fff"/></svg>`;
+      }
+      if (low.includes('club sim')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#DC2626"/><path d="M21 11.5a7 7 0 100 9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="21" cy="16" r="2" fill="#FDE047"/></svg>`;
+      }
+      if (low.includes('cmhk') || low.includes('移动') || low.includes('cmcc')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><circle cx="16" cy="16" r="13.5" fill="#0284C7"/><path d="M9 16c0-4 3.5-7 7.5-7 2.5 0 4.5 1.2 5.5 3-2-.6-4.5-.2-6 1.5s-1.5 4.2-.2 6.2c-3.8-.3-6.8-2.1-6.8-3.7z" fill="#34D399"/><path d="M23 16c0 4-3.5 7-7.5 7-2.5 0-4.5-1.2-5.5-3 2 .6 4.5.2 6-1.5s1.5-4.2.2-6.2c3.8.3 6.8 2.1 6.8 3.7z" fill="#fff"/></svg>`;
+      }
+      if (low.includes('联通') || low.includes('cuniq')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="#DC2626"/><path d="M16 7l6 6-6 6-6-6 6-6zm0 12l5 5-5 5-5-5 5-5z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+      }
+      if (low.includes('电信') || low.includes('ctexcel')) {
+        return `<svg viewBox="0 0 32 32" class="w-6 h-6"><circle cx="16" cy="16" r="13.5" fill="#1D4ED8"/><path d="M21.5 11.5a7 7 0 100 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="16" r="2.2" fill="#60A5FA"/></svg>`;
+      }
+      // Clean universal SIM + Signal vector emblem in brand colors
+      return `<svg viewBox="0 0 32 32" class="w-6 h-6"><rect width="32" height="32" rx="8" fill="${c}"/><path d="M10 8h8l4 4v12a2 2 0 01-2 2H10a2 2 0 01-2-2V10a2 2 0 012-2z" fill="none" stroke="${fg}" stroke-width="1.8" stroke-opacity="0.9"/><rect x="12" y="15" width="8" height="6" rx="1" fill="none" stroke="${fg}" stroke-width="1.5" stroke-opacity="0.9"/><path d="M16 15v6M12 18h8" stroke="${fg}" stroke-width="1.3" stroke-opacity="0.75"/></svg>`;
+    }
+
+    function getCarrierLogoHtml(carrierName, sizeClass = 'w-10 h-10') {
+      const badge = getCarrierBadge(carrierName);
+      const raw = (carrierName || '').trim();
+      const domain = CARRIER_DOMAINS[raw] || '';
+      const svgMark = getCarrierSvgMark(badge, raw);
+      if (domain) {
+        const iconUrl = `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`;
+        return `<div class="${sizeClass} rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0 overflow-hidden p-1">
+          <img src="${iconUrl}" alt="${escapeHTML(raw)}" class="w-full h-full object-contain rounded-lg hidden" loading="lazy" onload="if(this.naturalWidth>1){this.classList.remove('hidden');if(this.nextElementSibling)this.nextElementSibling.classList.add('hidden');}" onerror="this.remove();" />
+          <div class="w-full h-full flex items-center justify-center">${svgMark}</div>
+        </div>`;
+      }
+      return `<div class="${sizeClass} rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0 overflow-hidden p-1">
+        <div class="w-full h-full flex items-center justify-center">${svgMark}</div>
+      </div>`;
+    }
+
     function maskPhone(phone) {
       if (!privacyMode) return phone;
       const s = String(phone || '');
@@ -487,12 +927,44 @@
       return s.slice(0, 4) + '••••••••••••' + s.slice(-4);
     }
 
-    function initCarrierHelpers() {
+    function getCarriersForRegion(regionVal) {
+      const s = String(regionVal || '');
+      const local = CARRIER_BRANDS.filter(b =>
+        !b.regions.includes('GLOBAL') && b.regions.some(r => s.includes(r))
+      );
+      const global = CARRIER_BRANDS.filter(b => b.regions.includes('GLOBAL'));
+      const others = CARRIER_BRANDS.filter(b =>
+        !b.regions.includes('GLOBAL') && !b.regions.some(r => s.includes(r))
+      );
+      return { local, global, others };
+    }
+
+    function syncCarriersForRegion(regionVal) {
+      const { local, global } = getCarriersForRegion(regionVal);
       const datalist = document.getElementById('carrierDatalist');
       if (datalist) {
-        datalist.innerHTML = CARRIER_BRANDS.map(b => `<option value="${escapeHTML(b.name)}"></option>`).join('');
+        const list = [...local, ...global];
+        datalist.innerHTML = list.map(b => `<option value="${escapeHTML(b.name)}"></option>`).join('');
       }
+      const inputEl = document.getElementById('inputCarrier');
+      if (inputEl) {
+        const examples = (local.length > 0 ? local : global).slice(0, 3).map(b => b.name.split(' (')[0]);
+        inputEl.placeholder = examples.length ? `例如：${examples.join(' / ')}` : '输入运营商名称';
+      }
+      const hintEl = document.getElementById('carrierSyncHint');
+      if (hintEl) {
+        const cleanRegion = String(regionVal || '').replace(/\s*\(\+\d+\)$/, '');
+        if (local.length > 0) {
+          hintEl.textContent = `已同步 ${cleanRegion}（${local.length} 家本地 + ${global.length} 家全球 eSIM）`;
+        } else {
+          hintEl.textContent = `已显示 ${global.length} 家全球 eSIM（点右侧“选择”可看全部）`;
+        }
+      }
+    }
 
+    function initCarrierHelpers() {
+      const curRegion = document.getElementById('inputRegion')?.value || '🇭🇰 香港 (+852)';
+      syncCarriersForRegion(curRegion);
     }
 
     function loadPrivacyMode() {
@@ -554,12 +1026,12 @@
           carrier: 'Club SIM',
           expiryDate: addDaysToISO(todayISO, 4),
           alertDays: 7,
-          iccid: '8985200012345678901',
+          roaming: '中国移动 (CMCC)',
           cost: 6,
           currency: 'HKD',
           cycleDays: 365,
           linkedAccounts: '港卡银行, 港区 Apple ID',
-          secret: 'PIN: 1234 / PUK: 88291044',
+          cardType: 'eSIM',
           notes: '购买 HK$6 短信组合即可延长有效期 365 天',
           isDemo: true,
           createdAt: Date.now() - 300000
@@ -572,12 +1044,12 @@
           carrier: 'Tello',
           expiryDate: addDaysToISO(todayISO, 26),
           alertDays: 7,
-          iccid: '',
+          roaming: '中国联通 (China Unicom)',
           cost: 5,
           currency: 'USD',
           cycleDays: 30,
           linkedAccounts: 'Wise, 美区 Apple ID, PayPal',
-          secret: '',
+          cardType: 'eSIM',
           notes: '月租 $5 套餐，支持 Wi-Fi Calling 接收验证码',
           isDemo: true,
           createdAt: Date.now() - 200000
@@ -590,12 +1062,12 @@
           carrier: 'Airalo',
           expiryDate: addDaysToISO(todayISO, -2),
           alertDays: 3,
-          iccid: '',
+          roaming: '',
           cost: 0,
           currency: 'USD',
           cycleDays: 0,
           linkedAccounts: '',
-          secret: '',
+          cardType: 'eSIM',
           notes: '7天 10GB 旅游流量套餐，已结束行程',
           isDemo: true,
           createdAt: Date.now() - 100000
@@ -802,7 +1274,7 @@
         const st = getStatus(item);
         if (currentFilter !== 'all' && st !== currentFilter) return false;
         if (!q) return true;
-        const haystack = [item.label, item.phone, item.carrier, item.region, item.notes, item.iccid, item.linkedAccounts].join(' ').toLowerCase();
+        const haystack = [item.label, item.phone, item.carrier, item.region, item.notes, item.roaming, item.linkedAccounts, item.cardType].join(' ').toLowerCase();
         return haystack.includes(q);
       });
 
@@ -846,9 +1318,9 @@
             progressWidth = Math.min(100, Math.max(8, Math.round((days / 30) * 100)));
           }
 
-          const badge = getCarrierBadge(item.carrier);
+          const carrierLogoHtml = getCarrierLogoHtml(item.carrier, 'w-10 h-10');
           const displayPhone = maskPhone(item.phone);
-          const displayIccid = item.iccid ? maskIccid(item.iccid) : '';
+
           const costNum = Number(item.cost || 0);
           const cycleNum = Number(item.cycleDays || 0);
           const curSym = CURRENCY_SYMBOLS[item.currency || 'HKD'] || '';
@@ -856,19 +1328,17 @@
             ? `${curSym}${costNum} / ${cycleNum === 365 ? '年' : cycleNum === 30 ? '月' : cycleNum + '天'}`
             : '';
           const linkedList = (item.linkedAccounts || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
-          const isSecretVisible = !privacyMode && revealedSecrets.has(item.id);
 
           return `
             <article class="bg-white rounded-2xl border ${borderAccent} p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3" data-id="${escapeHTML(item.id)}">
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-start gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 shadow-xs tracking-tight" style="background:${badge.bg};color:${badge.fg}">
-                      ${escapeHTML(badge.short)}
-                    </div>
+                    ${carrierLogoHtml}
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-sm font-bold text-slate-900 truncate">${escapeHTML(item.label)}</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold rounded-md border ${item.cardType === '实体卡' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-cyan-50 text-cyan-700 border-cyan-200'}"><i data-lucide="${item.cardType === '实体卡' ? 'credit-card' : 'cpu'}" class="w-3 h-3"></i>${escapeHTML(item.cardType || 'eSIM')}</span>
                         ${item.carrier ? `<span class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600 rounded-md">${escapeHTML(item.carrier)}</span>` : ''}
                         <span class="text-xs text-slate-500">${escapeHTML(item.region)}</span>
                       </div>
@@ -897,29 +1367,27 @@
                   </div>
                 </div>
 
-                ${linkedList.length > 0 ? `
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[11px] text-slate-400">关联:</span>
-                    ${linkedList.map(acc => `<span class="px-2 py-0.5 text-[11px] bg-violet-50 text-violet-700 border border-violet-100 rounded-md">${privacyMode ? '••••' : escapeHTML(acc)}</span>`).join('')}
+                <div class="flex items-start gap-1.5 flex-wrap text-xs bg-violet-50/60 px-2.5 py-1.5 rounded-lg border border-violet-100">
+                  <span class="text-violet-700 font-medium flex items-center gap-1 shrink-0 py-0.5">
+                    <i data-lucide="link-2" class="w-3.5 h-3.5 text-violet-600 shrink-0"></i>
+                    <span>关联账号/用途：</span>
+                  </span>
+                  ${linkedList.length > 0
+                    ? linkedList.map(acc => `<span class="px-2 py-0.5 text-[11px] font-medium bg-white text-violet-700 border border-violet-200 rounded-md">${privacyMode ? '••••' : escapeHTML(acc)}</span>`).join('')
+                    : `<span class="text-[11px] text-slate-400 py-0.5">未填写</span>`
+                  }
+                </div>
+
+                ${item.roaming ? `
+                  <div class="flex items-center justify-between text-xs bg-emerald-50/60 px-2.5 py-1.5 rounded-lg border border-emerald-100">
+                    <span class="text-emerald-800 flex items-center gap-1.5 truncate">
+                      <i data-lucide="signal" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                      <span>推荐漫游：<strong class="font-semibold">${escapeHTML(item.roaming)}</strong></span>
+                    </span>
                   </div>
                 ` : ''}
 
-                ${item.iccid ? `
-                  <div class="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
-                    <span class="text-slate-500 truncate">ICCID: <span class="font-mono text-slate-700">${escapeHTML(displayIccid)}</span></span>
-                    <button type="button" data-action="copy-iccid" data-id="${escapeHTML(item.id)}" class="text-indigo-600 hover:text-indigo-800 font-medium shrink-0 ml-2">复制</button>
-                  </div>
-                ` : ''}
 
-                ${item.secret ? `
-                  <div class="flex items-center justify-between text-xs bg-amber-50/50 px-2.5 py-1.5 rounded-lg border border-amber-100">
-                    <span class="text-slate-600 truncate">密钥: <span class="font-mono text-slate-800">${isSecretVisible ? escapeHTML(item.secret) : '••••••••••••'}</span></span>
-                    <div class="flex items-center gap-2 shrink-0 ml-2">
-                      ${!privacyMode ? `<button type="button" data-action="toggle-secret" data-id="${escapeHTML(item.id)}" class="text-amber-700 hover:text-amber-900 font-medium">${isSecretVisible ? '隐藏' : '查看'}</button>` : ''}
-                      <button type="button" data-action="copy-secret" data-id="${escapeHTML(item.id)}" class="text-indigo-600 hover:text-indigo-800 font-medium">复制</button>
-                    </div>
-                  </div>
-                ` : ''}
 
                 ${item.notes ? `<p class="text-xs text-slate-600 bg-slate-50/70 rounded-lg px-2.5 py-2 border border-slate-100 leading-relaxed">${escapeHTML(item.notes)}</p>` : ''}
               </div>
@@ -1158,9 +1626,14 @@
       return item.code ? `${item.flag} ${item.zh} (+${item.code})` : `${item.flag} ${item.zh}`;
     }
 
-    function setSelectedRegion(val) {
+    function setSelectedRegion(val, syncCurrency = false) {
       document.getElementById('inputRegion').value = val;
       document.getElementById('selectedRegionText').textContent = val;
+      syncCarriersForRegion(val);
+      if (syncCurrency && !currencyManuallyChanged) {
+        const curEl = document.getElementById('inputCurrency');
+        if (curEl) curEl.value = getDefaultCurrencyForRegion(val);
+      }
     }
 
     function renderRegionPicker() {
@@ -1255,7 +1728,7 @@
     }
 
     function selectRegionFromPicker(val, code) {
-      setSelectedRegion(val);
+      setSelectedRegion(val, true);
       const phoneInput = document.getElementById('inputPhone');
       if (code) {
         const trimmed = phoneInput.value.trim();
@@ -1284,12 +1757,29 @@
       document.getElementById('inputCarrier').value = item ? (item.carrier || '') : '';
       document.getElementById('inputExpiry').value = item ? item.expiryDate : addDaysToISO(formatDateISO(new Date()), 30);
       document.getElementById('inputAlertDays').value = item ? String(item.alertDays || 7) : '7';
-      document.getElementById('inputIccid').value = item ? (item.iccid || '') : '';
+      document.getElementById('inputRoaming').value = item ? (item.roaming || '') : '';
       document.getElementById('inputCost').value = item && item.cost ? String(item.cost) : '';
-      document.getElementById('inputCurrency').value = item && item.currency ? item.currency : 'HKD';
-      document.getElementById('inputCycleDays').value = item && item.cycleDays !== undefined ? String(item.cycleDays) : '365';
+      const currentRegion = document.getElementById('inputRegion').value;
+      const regionDefaultCur = getDefaultCurrencyForRegion(currentRegion);
+      const targetCur = item && item.currency ? item.currency : regionDefaultCur;
+      document.getElementById('inputCurrency').value = targetCur;
+      currencyManuallyChanged = Boolean(item && item.currency && item.currency !== regionDefaultCur);
+      const rawCycle = item && item.cycleDays !== undefined ? Number(item.cycleDays) : 365;
+      const presetCycles = [0, 30, 90, 180, 365];
+      const cycleSel = document.getElementById('inputCycleDays');
+      const customWrap = document.getElementById('customCycleWrap');
+      const customInput = document.getElementById('inputCustomCycleDays');
+      if (presetCycles.includes(rawCycle)) {
+        cycleSel.value = String(rawCycle);
+        customWrap.classList.add('hidden');
+        customInput.value = '';
+      } else {
+        cycleSel.value = 'custom';
+        customWrap.classList.remove('hidden');
+        customInput.value = String(rawCycle);
+      }
       document.getElementById('inputLinkedAccounts').value = item ? (item.linkedAccounts || '') : '';
-      document.getElementById('inputSecret').value = item ? (item.secret || '') : '';
+      document.getElementById('inputCardType').value = item && item.cardType ? item.cardType : 'eSIM';
       document.getElementById('inputNotes').value = item ? (item.notes || '') : '';
 
       modalOverlay.classList.remove('hidden');
@@ -1301,6 +1791,21 @@
       modalOverlay.classList.remove('flex');
     }
 
+    function applyRenewDays(days) {
+      if (!renewTargetId || !days || days <= 0) return;
+      const fromToday = document.getElementById('renewFromToday').checked;
+      const idx = records.findIndex(r => r.id === renewTargetId);
+      if (idx !== -1) {
+        const baseDate = fromToday ? formatDateISO(new Date()) : records[idx].expiryDate;
+        records[idx].expiryDate = addDaysToISO(baseDate, days);
+        records[idx].isDemo = false;
+        saveRecords();
+        showToast(`已续期 ${days} 天，新到期日：${records[idx].expiryDate}`);
+        render();
+      }
+      closeRenewModal();
+    }
+
     function openRenewModal(id) {
       const item = records.find(r => r.id === id);
       if (!item) return;
@@ -1308,6 +1813,19 @@
       const days = getDaysRemaining(item.expiryDate);
       document.getElementById('renewTargetInfo').textContent = `${item.label} (${item.phone}) · 当前到期日：${item.expiryDate}`;
       document.getElementById('renewFromToday').checked = days < 0;
+
+      const cycleDays = Number(item.cycleDays || 0);
+      const cycleBtn = document.getElementById('btnRenewByCycle');
+      const cycleTxt = document.getElementById('btnRenewByCycleText');
+      if (cycleDays > 0) {
+        cycleBtn.dataset.cycleDays = String(cycleDays);
+        cycleTxt.textContent = `按计费周期续期 (+${cycleDays} 天)`;
+        cycleBtn.classList.remove('hidden');
+      } else {
+        cycleBtn.classList.add('hidden');
+      }
+      document.getElementById('inputCustomRenewDays').value = cycleDays > 0 ? String(cycleDays) : '';
+
       const overlay = document.getElementById('renewOverlay');
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
@@ -1388,6 +1906,146 @@
       selectRegionFromPicker(btn.dataset.regionVal, btn.dataset.regionCode);
     });
 
+    let carrierScope = 'synced';
+    let carrierSearchQuery = '';
+
+    function renderCarrierPicker() {
+      const container = document.getElementById('carrierListContainer');
+      const regionVal = document.getElementById('inputRegion').value || '🇭🇰 香港 (+852)';
+      const labelEl = document.getElementById('carrierPickerRegionLabel');
+      if (labelEl) labelEl.textContent = `当前地区：${regionVal}`;
+
+      const { local, global, others } = getCarriersForRegion(regionVal);
+      const q = carrierSearchQuery.trim().toLowerCase();
+
+      const matchQuery = (b) => {
+        if (!q) return true;
+        return b.name.toLowerCase().includes(q)
+          || b.keys.some(k => k.toLowerCase().includes(q))
+          || (b.tag || '').toLowerCase().includes(q)
+          || b.regions.some(r => r.toLowerCase().includes(q));
+      };
+
+      const renderSection = (title, list) => {
+        const filtered = list.filter(matchQuery);
+        if (!filtered.length) return '';
+        return `
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1 mb-1.5">${escapeHTML(title)} (${filtered.length})</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${filtered.map(b => `
+                <button type="button" data-carrier-name="${escapeHTML(b.name)}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-100 bg-white hover:border-indigo-300 hover:bg-indigo-50/60 transition text-left">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${getCarrierLogoHtml(b.name, 'w-7 h-7')}
+                    <span class="text-xs font-medium text-slate-800 truncate">${escapeHTML(b.name)}</span>
+                  </div>
+                  ${b.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">${escapeHTML(b.tag)}</span>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      };
+
+      let html = '';
+      if (carrierScope === 'synced' && !q) {
+        const cleanRegion = regionVal.replace(/\s*\(\+\d+\)$/, '');
+        html += renderSection(`${cleanRegion} 本地运营商`, local);
+        html += renderSection('全球 / 跨境 eSIM 平台', global);
+        if (!local.length) {
+          html = `<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-3 border border-slate-100">当前地区暂无单独收录的本地运营商，已为你列出全球 eSIM 平台，也可切换上方“全部国家运营商”或直接在输入框填写。</div>` + html;
+        }
+      } else if (carrierScope === 'synced' && q) {
+        const cleanRegion = regionVal.replace(/\s*\(\+\d+\)$/, '');
+        html += renderSection(`${cleanRegion} 本地运营商`, local);
+        html += renderSection('全球 / 跨境 eSIM 平台', global);
+        html += renderSection('其他国家/地区匹配结果', others);
+      } else {
+        const cleanRegion = regionVal.replace(/\s*\(\+\d+\)$/, '');
+        html += renderSection(`${cleanRegion}（当前地区）`, local);
+        html += renderSection('全球 / 跨境 eSIM 平台', global);
+        // Group others by primary region
+        const byRegion = new Map();
+        others.forEach(b => {
+          const r = b.regions[0] || '其他';
+          if (!byRegion.has(r)) byRegion.set(r, []);
+          byRegion.get(r).push(b);
+        });
+        for (const [r, list] of byRegion.entries()) {
+          html += renderSection(r, list);
+        }
+      }
+
+      if (!html.trim()) {
+        html = `<div class="text-center py-8 text-sm text-slate-400">未找到匹配的运营商，可直接关闭弹窗并在输入框手动填写</div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function openCarrierPicker() {
+      carrierSearchQuery = '';
+      carrierScope = 'synced';
+      const searchEl = document.getElementById('carrierSearchInput');
+      if (searchEl) searchEl.value = '';
+      const clearEl = document.getElementById('btnClearCarrierSearch');
+      if (clearEl) clearEl.classList.add('hidden');
+      document.querySelectorAll('.carrier-scope-tab').forEach(t => {
+        t.className = t.dataset.scope === 'synced'
+          ? 'carrier-scope-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap bg-indigo-600 text-white'
+          : 'carrier-scope-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      });
+      renderCarrierPicker();
+      const overlay = document.getElementById('carrierPickerOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      setTimeout(() => searchEl && searchEl.focus(), 50);
+    }
+
+    function closeCarrierPicker() {
+      const overlay = document.getElementById('carrierPickerOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    document.getElementById('btnOpenCarrierPicker').addEventListener('click', openCarrierPicker);
+    document.getElementById('btnCloseCarrierPicker').addEventListener('click', closeCarrierPicker);
+    document.getElementById('carrierPickerOverlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('carrierPickerOverlay')) closeCarrierPicker();
+    });
+    document.getElementById('carrierSearchInput').addEventListener('input', (e) => {
+      carrierSearchQuery = e.target.value;
+      const clearEl = document.getElementById('btnClearCarrierSearch');
+      if (carrierSearchQuery) clearEl.classList.remove('hidden');
+      else clearEl.classList.add('hidden');
+      renderCarrierPicker();
+    });
+    document.getElementById('btnClearCarrierSearch').addEventListener('click', () => {
+      carrierSearchQuery = '';
+      document.getElementById('carrierSearchInput').value = '';
+      document.getElementById('btnClearCarrierSearch').classList.add('hidden');
+      renderCarrierPicker();
+      document.getElementById('carrierSearchInput').focus();
+    });
+    document.getElementById('carrierScopeTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-scope]');
+      if (!btn) return;
+      carrierScope = btn.dataset.scope;
+      document.querySelectorAll('.carrier-scope-tab').forEach(t => {
+        t.className = t.dataset.scope === carrierScope
+          ? 'carrier-scope-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap bg-indigo-600 text-white'
+          : 'carrier-scope-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      });
+      renderCarrierPicker();
+    });
+    document.getElementById('carrierListContainer').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-carrier-name]');
+      if (!btn) return;
+      document.getElementById('inputCarrier').value = btn.dataset.carrierName;
+      closeCarrierPicker();
+      document.getElementById('inputCarrier').focus();
+    });
+
+
     // Auto-detect region when user types +code in phone field
     document.getElementById('inputPhone').addEventListener('input', (e) => {
       const val = e.target.value.trim();
@@ -1397,10 +2055,25 @@
       for (const group of REGION_GROUPS) {
         const found = group.items.find(it => it.code === code);
         if (found) {
-          setSelectedRegion(formatRegionValue(found));
+          setSelectedRegion(formatRegionValue(found), true);
           break;
         }
       }
+    });
+
+    document.getElementById('inputCycleDays').addEventListener('change', (e) => {
+      const customWrap = document.getElementById('customCycleWrap');
+      const customInput = document.getElementById('inputCustomCycleDays');
+      if (e.target.value === 'custom') {
+        customWrap.classList.remove('hidden');
+        customInput.focus();
+      } else {
+        customWrap.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('inputCurrency').addEventListener('change', () => {
+      currencyManuallyChanged = true;
     });
 
     document.getElementById('btnAdd').addEventListener('click', () => openModal());
@@ -1429,12 +2102,12 @@
         carrier: document.getElementById('inputCarrier').value.trim(),
         expiryDate: document.getElementById('inputExpiry').value,
         alertDays: Number(document.getElementById('inputAlertDays').value),
-        iccid: document.getElementById('inputIccid').value.trim(),
+        roaming: document.getElementById('inputRoaming').value,
         cost: parseFloat(document.getElementById('inputCost').value) || 0,
         currency: document.getElementById('inputCurrency').value,
-        cycleDays: Number(document.getElementById('inputCycleDays').value),
+        cycleDays: document.getElementById('inputCycleDays').value === 'custom' ? (parseInt(document.getElementById('inputCustomCycleDays').value, 10) || 0) : Number(document.getElementById('inputCycleDays').value),
         linkedAccounts: document.getElementById('inputLinkedAccounts').value.trim(),
-        secret: document.getElementById('inputSecret').value.trim(),
+        cardType: document.getElementById('inputCardType').value || 'eSIM',
         notes: document.getElementById('inputNotes').value.trim(),
         isDemo: false
       };
@@ -1467,13 +2140,7 @@
       if (!item) return;
 
       if (action === 'copy-phone') copyText(item.phone, '号码');
-      else if (action === 'copy-iccid') copyText(item.iccid, 'ICCID');
-      else if (action === 'copy-secret') copyText(item.secret, '激活码/密钥');
-      else if (action === 'toggle-secret') {
-        if (revealedSecrets.has(id)) revealedSecrets.delete(id);
-        else revealedSecrets.add(id);
-        render();
-      }
+
       else if (action === 'edit') openModal(item);
       else if (action === 'renew') openRenewModal(id);
       else if (action === 'delete') openDeleteModal(id);
@@ -1484,23 +2151,20 @@
     document.getElementById('renewOverlay').addEventListener('click', (e) => {
       if (e.target === document.getElementById('renewOverlay')) closeRenewModal();
     });
-    document.querySelectorAll('.renew-opt').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (!renewTargetId) return;
-        const days = Number(btn.dataset.renewDays);
-        const fromToday = document.getElementById('renewFromToday').checked;
-        const idx = records.findIndex(r => r.id === renewTargetId);
-        if (idx !== -1) {
-          const baseDate = fromToday ? formatDateISO(new Date()) : records[idx].expiryDate;
-          records[idx].expiryDate = addDaysToISO(baseDate, days);
-          records[idx].isDemo = false;
-          saveRecords();
-          showToast(`已续期 ${days} 天，新到期日：${records[idx].expiryDate}`);
-          render();
-        }
-        closeRenewModal();
-      });
+    document.getElementById('btnRenewByCycle').addEventListener('click', (e) => {
+      const days = Number(e.currentTarget.dataset.cycleDays || 0);
+      applyRenewDays(days);
     });
+
+    document.getElementById('btnCustomRenew').addEventListener('click', () => {
+      const days = parseInt(document.getElementById('inputCustomRenewDays').value, 10);
+      if (!days || days <= 0) {
+        showToast('请输入大于 0 的续期天数');
+        return;
+      }
+      applyRenewDays(days);
+    });
+
 
     document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
     document.getElementById('deleteOverlay').addEventListener('click', (e) => {
@@ -1771,10 +2435,13 @@
 
     initCarrierHelpers();
     loadPrivacyMode();
+    document.getElementById('btnRefreshFx').addEventListener('click', () => loadFxRates(true));
+    updateFxStatusUI();
     loadRecords();
     render();
     updateNotifyButton();
     checkAndNotifyExpiring(false);
+    loadFxRates(false);
   </script>
 </body>
 </html>
